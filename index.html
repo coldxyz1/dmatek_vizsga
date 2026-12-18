@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Diszkrét matek vizsga – gyakorló</title>
+<meta name="description" content="Diszkrét matematika (SZE) vizsgafelkészítő: a 6 vizsgafeladat-típus, hivatalos megoldási formátum, mintavizsgák és lépésenkénti megoldók.">
+<meta name="theme-color" content="#1A2238">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" media="print" onload="this.media='all'">
+<style>
+  /* Gyors betöltőképernyő – inline, hogy azonnal megjelenjen */
+  #boot{position:fixed;inset:0;z-index:100;background:#1A2238;color:#EEF2F6;display:grid;place-items:center;font:600 14px/1 ui-monospace,monospace;transition:clip-path .55s cubic-bezier(.7,0,.2,1)}
+  #boot svg{width:min(240px,60vw);height:auto;overflow:visible}
+  #boot line{stroke:#EEF2F6;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;animation:bd .5s ease forwards}
+  #boot circle{fill:#1A2238;stroke:#FFD43B;stroke-width:2.5;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:bn .3s ease forwards}
+  #boot .n{margin-top:18px;letter-spacing:.08em;text-align:center}
+  #boot.out{clip-path:circle(0% at 50% 50%)}
+  html.seen #boot line,html.seen #boot circle{animation-duration:.15s}
+  @keyframes bd{to{stroke-dashoffset:0}} @keyframes bn{to{transform:scale(1)}}
+  @media (prefers-reduced-motion:reduce){#boot{display:none}}
+</style>
+<script>try{if(localStorage.getItem('dm-seen'))document.documentElement.classList.add('seen')}catch(e){}</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="boot" aria-hidden="true">
+  <div>
+    <svg viewBox="0 0 240 120">
+      <line pathLength="1" x1="20" y1="60" x2="90" y2="15" style="animation-delay:.05s"/>
+      <line pathLength="1" x1="20" y1="60" x2="90" y2="105" style="animation-delay:.12s"/>
+      <line pathLength="1" x1="90" y1="15" x2="160" y2="60" style="animation-delay:.2s"/>
+      <line pathLength="1" x1="90" y1="105" x2="160" y2="60" style="animation-delay:.28s"/>
+      <line pathLength="1" x1="90" y1="15" x2="90" y2="105" style="animation-delay:.34s"/>
+      <line pathLength="1" x1="160" y1="60" x2="220" y2="60" style="animation-delay:.42s"/>
+      <circle cx="20" cy="60" r="8" style="animation-delay:0s"/><circle cx="90" cy="15" r="8" style="animation-delay:.1s"/>
+      <circle cx="90" cy="105" r="8" style="animation-delay:.18s"/><circle cx="160" cy="60" r="8" style="animation-delay:.3s"/>
+      <circle cx="220" cy="60" r="8" style="animation-delay:.45s"/>
+    </svg>
+    <div class="n"><span id="bootn">0</span>%</div>
+  </div>
+</div>
+<script>
+(function(){var b=document.getElementById('boot'),n=document.getElementById('bootn'),seen=document.documentElement.classList.contains('seen'),T=seen?380:950,t0=performance.now(),done=false;
+function hide(){if(done)return;done=true;b.classList.add('out');setTimeout(function(){b.remove()},600);try{localStorage.setItem('dm-seen','1')}catch(e){}}
+function tick(t){var p=Math.min(1,(t-t0)/T);n.textContent=Math.round(p*100);if(p<1&&!done)requestAnimationFrame(tick);else hide()}
+requestAnimationFrame(tick);b.addEventListener('click',hide);setTimeout(hide,2500);})();
+</script>
+
+<a class="skip" href="#main">Ugrás a tartalomra</a>
+<div class="shell">
+  <aside class="rail" aria-label="Fő navigáció">
+    <a class="brand" href="#/">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><line x1="8" y1="30" x2="20" y2="9"/><line x1="20" y1="9" x2="32" y2="30"/><line x1="8" y1="30" x2="32" y2="30"/><circle cx="8" cy="30" r="4"/><circle cx="20" cy="9" r="4" class="hot"/><circle cx="32" cy="30" r="4"/></svg>
+      <span>dmatek<br><b>vizsga</b></span>
+    </a>
+    <nav id="nav"></nav>
+    <p class="rail-foot">SZE · Diszkrét matematika<br>Anyagok: SzE-learning kurzus</p>
+  </aside>
+  <main id="main" tabindex="-1"></main>
+</div>
+<nav class="tabbar" id="tabbar" aria-label="Mobil navigáció"></nav>
+<canvas id="confetti" aria-hidden="true"></canvas>
+<div class="cursor-dot" aria-hidden="true"></div><div class="cursor-ring" aria-hidden="true"></div>
+
+<script src="algos.js"></script>
+<script src="graphs.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
