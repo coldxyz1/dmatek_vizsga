@@ -50,7 +50,7 @@
   function renderProblem(host, p, opts = {}) {
     window.__lastProblem = p; // tesztekhez
     const t = topic(p.topic);
-    host.innerHTML = `<article class="prob">
+    host.innerHTML = `<article class="prob" data-t="${p.topic}">
       <div class="prob-head"><span class="ptopic">${t.n}. ${t.title}</span><span class="ptitle">${esc(p.title)}</span>${opts.exam ? '' : `<span class="pseed" title="Feladat azonosító">#${p.seed}</span>`}</div>
       <div class="prob-q">${f(p.q)}</div>
       ${p.graph ? `<div class="gbox">${U().drawGraph(p.graph, p.gopts || {})}</div>` : ''}
@@ -364,7 +364,7 @@
     const nl = nextLesson(), all = allLessons(), done = all.filter((l) => isDone(l.t, l.id)).length;
     return { html: `<h1 data-scramble>Leckék</h1><p class="lede">Rövid leckék a jegyzet gondolatmenetével: kidolgozott példa lépésenként, befejezendő példa, azonnali visszakérdezés, és generált gyakorlófeladat.</p>
       <div class="lprog"><div class="small muted">${done} / ${all.length} lecke kész</div><div class="progress"><i style="width:${(100 * done) / all.length}%"></i></div>${nl ? `<a class="btn primary" href="#/lecke/${nl.t}/${nl.id}">${done ? 'Folytatás' : 'Kezdés'}: ${esc(nl.title)}</a>` : '<p class="good">Minden lecke kész! Jöhet a vizsgaszimulátor.</p>'}</div>
-      ${D.topics.map((t) => `<section class="lgroup"><h2><span class="gnum">${t.n}</span> ${t.title}</h2><ol class="llist">${(L[t.id] || []).map((l) => `<li><a href="#/lecke/${t.id}/${l.id}" class="${isDone(t.id, l.id) ? 'done' : ''}"><span class="lt">${esc(l.title)}</span><span class="lm">${l.mins} perc${isDone(t.id, l.id) ? ' · kész' : ''}</span></a></li>`).join('')}</ol></section>`).join('')}` };
+      ${D.topics.map((t) => `<section class="lgroup" data-t="${t.id}"><h2><span class="gnum">${t.n}</span> ${t.title}</h2><ol class="llist">${(L[t.id] || []).map((l) => `<li><a href="#/lecke/${t.id}/${l.id}" class="${isDone(t.id, l.id) ? 'done' : ''}"><span class="lt">${esc(l.title)}</span><span class="lm">${l.mins} perc${isDone(t.id, l.id) ? ' · kész' : ''}</span></a></li>`).join('')}</ol></section>`).join('')}` };
   }
 
   function checkBlock(b, i) {
@@ -445,8 +445,8 @@
     const flat = allLessons(), gi = flat.findIndex((l) => l.t === tid && l.id === les.id), next = flat[gi + 1], prev = flat[gi - 1];
     upd((o) => { o.last = tid + '/' + les.id; });
     const html = `<div class="lesson">
-      <aside class="lside"><a class="ltopic" href="#/tema/${tid}"><span class="gnum">${t.n}</span>${t.title}</a><ol>${list.map((l) => `<li><a href="#/lecke/${tid}/${l.id}"${l.id === les.id ? ' aria-current="page"' : ''} class="${isDone(tid, l.id) ? 'done' : ''}">${esc(l.title)}</a></li>`).join('')}</ol></aside>
-      <article class="lmain"><p class="muted small">${t.n}. ${t.title} · ${idx + 1}/${list.length}. lecke · kb. ${les.mins} perc</p><h1 data-scramble>${esc(les.title)}</h1>
+      <aside class="lside" data-t="${tid}"><a class="ltopic" href="#/tema/${tid}"><span class="gnum">${t.n}</span>${t.title}</a><ol>${list.map((l) => `<li><a href="#/lecke/${tid}/${l.id}"${l.id === les.id ? ' aria-current="page"' : ''} class="${isDone(tid, l.id) ? 'done' : ''}">${esc(l.title)}</a></li>`).join('')}</ol></aside>
+      <article class="lmain" data-t="${tid}"><div class="readbar" aria-hidden="true"></div><p class="muted small">${t.n}. ${t.title} · ${idx + 1}/${list.length}. lecke · kb. ${les.mins} perc</p><h1 data-scramble>${esc(les.title)}</h1>
       ${les.blocks.map(blockHTML).join('')}
       <div class="lend"><button class="btn primary" data-ldone>${isDone(tid, les.id) ? 'Kész ✓' : 'Megértettem, kész'}</button>${prev ? `<a class="btn ghost" href="#/lecke/${prev.t}/${prev.id}">Előző</a>` : ''}${next ? `<a class="btn" href="#/lecke/${next.t}/${next.id}">Következő: ${esc(next.title)}</a>` : `<a class="btn" href="#/szimulacio">Vizsgaszimulátor</a>`}</div>
       </article></div>`;
@@ -462,7 +462,7 @@
     if (r[1]) return pageDrill(r[1]);
     return { html: `<h1 data-scramble>Edzőterem</h1><p class="lede">Végtelen sok új feladat a vizsga típusaiból, azonnali ellenőrzéssel, tippekkel és hivatalos formátumú megoldással.</p>
       <a class="mixed spot" href="#/edzes/vegyes"><span class="mx-t">Vegyes gyakorlás</span><span class="mx-s">Minden feladat más típusú — mint a vizsgán, ahol neked kell felismerni, melyik módszer kell. Ez tartósabb tudást ad, mint ugyanazt a típust egymás után gyakorolni.</span></a>
-      ${D.topics.map((t) => `<section class="lgroup"><h2><span class="gnum">${t.n}</span> ${t.title}</h2><div class="dgrid">${Object.values(Gen.GEN).filter((g) => g.topic === t.id).map((g) => { const s = drillStats(g.id); return `<a class="dcard spot" href="#/edzes/${g.id}"><span class="dt">${esc(g.title)}</span><span class="ds">${s.a ? `${s.c}/${s.a} helyes` : 'még nem próbáltad'}</span>${s.a ? `<span class="dbar"><i style="width:${(100 * s.c) / s.a}%"></i></span>` : ''}</a>`; }).join('')}</div></section>`).join('')}` };
+      ${D.topics.map((t) => `<section class="lgroup" data-t="${t.id}"><h2><span class="gnum">${t.n}</span> ${t.title}</h2><div class="dgrid">${Object.values(Gen.GEN).filter((g) => g.topic === t.id).map((g) => { const s = drillStats(g.id); return `<a class="dcard spot" href="#/edzes/${g.id}"><span class="dt">${esc(g.title)}</span><span class="ds">${s.a ? `${s.c}/${s.a} helyes` : 'még nem próbáltad'}</span>${s.a ? `<span class="dbar"><i style="width:${(100 * s.c) / s.a}%"></i></span>` : ''}</a>`; }).join('')}</div></section>`).join('')}` };
   }
   let lastMixedTopic = null;
   function pageDrill(id) {
@@ -515,7 +515,7 @@
     const draw = () => {
       if (i >= queue.length) { host.innerHTML = `<div class="sessend"><h2>Kör vége</h2><p>${good} kártyát tudtál, összesen ${queue.length} megjelenés volt.</p><a class="btn primary" href="#/kartyak/${deck}">Vissza a dobozokhoz</a></div>`; U().confetti(innerWidth / 2, innerHeight / 3); window.UI.rerender && renderNavBadge(); return; }
       const c = queue[i], t = topic(c.topic);
-      host.innerHTML = `<div class="swipe-wrap"><div class="spos mono">${i + 1} / ${queue.length}</div>
+      host.innerHTML = `<div class="swipe-wrap" data-t="${c.topic}"><div class="spos mono">${i + 1} / ${queue.length}</div>
         <div class="swipe" tabindex="0" role="button" aria-label="Kártya, koppints a megfordításhoz"><div class="sw-in"><div class="sw-face sw-front"><span class="sw-tag">${t.n}. ${t.title} · ${c.deck === 'fogalom' ? 'fogalom' : 'feladat'}</span><div class="sw-text">${f(c.front)}</div>${c.graph ? `<div class="gbox">${U().drawGraph(c.graph)}</div>` : ''}<span class="hint sw-tap">Koppints a válaszért</span></div><div class="sw-face sw-back"><span class="sw-tag">Válasz</span><div class="sw-text">${f(c.back)}</div>${c.note ? `<div class="note">${f(c.note)}</div>` : ''}</div></div><span class="sw-stamp yes">TUDTAM</span><span class="sw-stamp no">MÉG NEM</span></div>
         <div class="sw-btns"><button class="btn" data-r="0">✗ Még nem</button><button class="btn primary" data-r="1">✓ Tudtam</button></div><p class="hint sw-keys">Billentyűk: szóköz = fordítás, ← = még nem, → = tudtam</p></div>`;
       const card = $('.swipe', host);
@@ -553,7 +553,7 @@
   }
   function simHTML() {
     return `<div class="simbar"><span class="mono" id="simClock"></span><span class="muted small">Dolgozat #${sim.seed}</span><button class="btn primary" data-ssubmit>Beadás</button></div>
-      <article class="paper"><h1>Diszkrét matematika vizsga (gyakorló)</h1>${sim.exam.map((t, k) => `<section class="task"><div><span class="tn">${k + 1}.</span><span class="tp">${t.pts} pont · ${topic(t.topic).title}</span></div>${t.items.map((_, j) => `<div class="simitem" id="si${k}_${j}"></div>`).join('')}<div class="tscore"></div></section>`).join('')}
+      <article class="paper"><h1>Diszkrét matematika vizsga (gyakorló)</h1>${sim.exam.map((t, k) => `<section class="task" data-t="${t.topic}"><div><span class="tn">${k + 1}.</span><span class="tp">${t.pts} pont · ${topic(t.topic).title}</span></div>${t.items.map((_, j) => `<div class="simitem" id="si${k}_${j}"></div>`).join('')}<div class="tscore"></div></section>`).join('')}
       <div class="simfoot"><button class="btn primary" data-ssubmit>Beadás</button></div><div id="simres"></div></article>`;
   }
   let clock = null;
@@ -603,7 +603,7 @@
     const hist = load().ex || [];
     return { html: `<h1 data-scramble>Haladás</h1><p class="lede">${streak() ? `${streak()} napos sorozat — ` : ''}a pontszám a leckékből, az edzőtermi pontosságból és a megerősödött kártyákból áll össze.</p>
       <div class="recommend card"><h3>Mit gyakorolj most?</h3><p>A leggyengébb terület most: <b>${weak.t.n}. ${weak.t.title}</b>.</p><p>${nl ? `<a class="btn primary" href="#/lecke/${weak.t.id}/${nl.id}">Lecke: ${esc(nl.title)}</a> ` : ''}<a class="btn" href="#/edzes/${Object.values(Gen.GEN).find((g) => g.topic === weak.t.id).id}">Edzés ebből</a></p></div>
-      <div class="ptable">${sc.map((x) => `<a class="prow" href="#/tema/${x.t.id}"><span class="pn">${x.t.n}</span><span class="pt">${x.t.title}</span><span class="pbar"><i style="width:${Math.round(x.score * 100)}%"></i></span><span class="pd small muted">lecke ${x.ld}/${x.lt} · edzés ${x.c}/${x.a} · kártya ${x.strong}/${x.cards}</span></a>`).join('')}</div>
+      <div class="ptable">${sc.map((x) => `<a class="prow" data-t="${x.t.id}" href="#/tema/${x.t.id}"><span class="pn">${x.t.n}</span><span class="pt">${x.t.title}</span><span class="pbar"><i style="width:${Math.round(x.score * 100)}%"></i></span><span class="pd small muted">lecke ${x.ld}/${x.lt} · edzés ${x.c}/${x.a} · kártya ${x.strong}/${x.cards}</span></a>`).join('')}</div>
       <h2>Vizsgaszimulátor</h2>${hist.length ? `<div class="spark">${hist.slice(-12).map((h) => `<span title="${h[1]}/${h[2]}" style="height:${Math.max(6, (100 * h[1]) / h[2])}%"></span>`).join('')}</div><p class="muted small">Utolsó ${Math.min(12, hist.length)} dolgozat (%).</p>` : '<p class="muted">Még nem írtál próbadolgozatot. <a href="#/szimulacio">Indíts egyet!</a></p>'}
       <p class="footer"><button class="linkbtn" data-reset>Haladás törlése ezen az eszközön</button></p>`,
       after: () => { $('[data-reset]').onclick = () => { if (confirm('Minden haladás (leckék, edzés, kártyák, dolgozatok) törlődik ezen az eszközön. Biztos?')) { save({}); window.UI.rerender(); } }; } };
@@ -612,7 +612,7 @@
   /* ===================== Puska, fogalomtár ===================== */
   function pagePuska() {
     return { html: `<div class="puska-head"><h1 data-scramble>Puska</h1><button class="btn" onclick="window.print()">Nyomtatás</button></div><p class="lede">Az összes képlet és eljárás egy lapon, nyomtatható. (A vizsgán nem használható — ismétléshez.)</p>
-      <div class="puska">${window.PUSKA.map((p) => { const t = topic(p.topic); return `<section class="pk"><h3><span class="gnum">${t.n}</span> ${t.title}</h3><table>${p.rows.map(([a, b]) => `<tr><td>${f(esc(a))}</td><td class="mono">${f(esc(b))}</td></tr>`).join('')}</table></section>`; }).join('')}</div>` };
+      <div class="puska">${window.PUSKA.map((p) => { const t = topic(p.topic); return `<section class="pk" data-t="${p.topic}"><h3><span class="gnum">${t.n}</span> ${t.title}</h3><table>${p.rows.map(([a, b]) => `<tr><td>${f(esc(a))}</td><td class="mono">${f(esc(b))}</td></tr>`).join('')}</table></section>`; }).join('')}</div>` };
   }
   const norm = (s) => String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   function pageGloss(r) {
@@ -621,7 +621,7 @@
       <div class="fields"><label class="grow">Keresés<input id="gq" type="search" placeholder="pl. vágás, Prüfer, implikáció" autocomplete="off"></label></div>
       <div class="chips"><a class="chip" href="#/fogalmak" aria-pressed="${!tsel}">Mind</a>${D.topics.map((t) => `<a class="chip" href="#/fogalmak/${t.id}" aria-pressed="${tsel === t.id}">${t.n}. ${t.title}</a>`).join('')}</div>
       <dl class="gloss" id="glist"></dl>`, after: () => {
-      const draw = () => { const q = norm($('#gq').value.trim()); $('#glist').innerHTML = window.GLOSSARY.filter((g) => (!tsel || g[0] === tsel) && (!q || norm(g[1] + ' ' + g[2]).includes(q))).map((g) => `<div class="gi"><dt>${f(esc(g[1]))} <span class="gt">${topic(g[0]).n}</span></dt><dd>${f(esc(g[2]))}</dd></div>`).join('') || '<p class="muted">Nincs találat.</p>'; };
+      const draw = () => { const q = norm($('#gq').value.trim()); $('#glist').innerHTML = window.GLOSSARY.filter((g) => (!tsel || g[0] === tsel) && (!q || norm(g[1] + ' ' + g[2]).includes(q))).map((g) => `<div class="gi" data-t="${g[0]}"><dt>${f(esc(g[1]))} <span class="gt">${topic(g[0]).n}</span></dt><dd>${f(esc(g[2]))}</dd></div>`).join('') || '<p class="muted">Nincs találat.</p>'; };
       $('#gq').oninput = draw; draw();
     } };
   }
@@ -630,14 +630,22 @@
   function homeAfter() {
     const host = $('#homeExtra'); if (!host) return;
     const nl = nextLesson(), last = load().last, all = allLessons(), done = all.filter((l) => isDone(l.t, l.id)).length, due = dueCount();
-    const lastL = last && all.find((l) => l.t + '/' + l.id === last);
-    host.innerHTML = `<h2>Tanulási útvonal</h2><ol class="path">
-      <li><a href="#/tanulas"><b>Leckék</b><span>${done}/${all.length} kész${nl ? ' · következő: ' + esc(nl.title) : ''}</span></a></li>
-      <li><a href="#/edzes"><b>Edzőterem</b><span>végtelen új feladat, azonnali ellenőrzés</span></a></li>
-      <li><a href="#/kartyak"><b>Kártyák</b><span>${due ? due + ' esedékes ismétlés' : 'Leitner-dobozok'}</span></a></li>
-      <li><a href="#/minta/mv1"><b>Mintavizsgák</b><span>a két hivatalos minta megoldással</span></a></li>
-      <li><a href="#/szimulacio"><b>Vizsgaszimulátor</b><span>teljes dolgozat új számokkal, időre</span></a></li></ol>
-      ${lastL ? `<p><a class="btn primary" href="#/lecke/${lastL.t}/${lastL.id}">Folytasd: ${esc(lastL.title)}</a></p>` : ''}`;
+    const lastL = last && all.find((l) => l.t + '/' + l.id === last && !isDone(l.t, l.id)) || nl;
+    const pct = Math.round((100 * done) / all.length);
+    const tids = ['komb-lotto', 'szam-pow', 'graf-fokszam', 'logika-ekv', 'folyam-vagas', 'szam-kong'];
+    const tid = tids[Math.floor(Math.random() * tids.length)], teaser = Gen.make(tid);
+    const plain = String(teaser.q).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    const hist = load().ex || [], best = hist.length ? Math.max(...hist.map((h) => Math.round((100 * h[1]) / h[2]))) : null;
+    host.innerHTML = `<section class="bento" aria-label="Tanulási útvonal">
+      <a class="b b-go" href="${lastL ? `#/lecke/${lastL.t}/${lastL.id}` : '#/szimulacio'}" data-t="${lastL ? lastL.t : 'algo'}">
+        <span class="ring" style="--p:${pct}" aria-label="${pct}% kész"><b>${done}</b><small>/${all.length}</small></span>
+        <span class="bk">${done ? 'Folytasd' : 'Kezdd itt'}</span><span class="bt">${lastL ? esc(lastL.title) : 'Minden lecke kész'}</span><span class="bs">${lastL ? topic(lastL.t).n + '. ' + topic(lastL.t).title + ' · lecke' : 'Jöhet a vizsgaszimulátor'}</span></a>
+      <a class="b b-gym" href="#/edzes/${tid}" data-t="${teaser.topic}"><span class="bk">Edzőterem — egy ilyen vár rád</span><span class="bq">${esc(plain.length > 150 ? plain.slice(0, 147) + '…' : plain).replace(/\^(\w+)/g, '<sup>$1</sup>')}</span><span class="bs">végtelen új feladat, azonnali ellenőrzés</span></a>
+      <a class="b b-cards" href="#/kartyak"><span class="stack" aria-hidden="true"><i></i><i></i><i></i></span><span class="bk">Kártyák</span><span class="bt">${due ? due + ' esedékes' : 'Leitner-dobozok'}</span></a>
+      <a class="b b-sim" href="#/szimulacio"><span class="clock mono">90:00</span><span class="bk">Vizsgaszimulátor</span><span class="bs">${best != null ? 'legjobb eredményed: ' + best + '%' : 'teljes dolgozat új számokkal'}</span></a>
+      <a class="b b-mv" href="#/minta/mv1"><span class="sheets" aria-hidden="true"><i>M1</i><i>M2</i></span><span class="bk">Mintavizsgák</span><span class="bs">hivatalos megoldással</span></a>
+      <a class="b b-tools" href="#/puska"><span class="bk">Puska · Fogalomtár</span><span class="bs">${window.GLOSSARY.length} fogalom, nyomtatható képletlap</span></a>
+    </section>`;
   }
 
   /* ===================== Kereső (Ctrl+K) ===================== */
@@ -696,6 +704,6 @@
 
   window.EXT = {
     pages: { tanulas: pageLessons, lecke: pageLesson, edzes: pageDrills, kartyak: pageCards, szimulacio: pageSim, haladas: pageProgress, puska: pagePuska, fogalmak: pageGloss },
-    homeAfter, dueCount, renderProblem,
+    homeAfter, dueCount, renderProblem, topicScore,
   };
 })();

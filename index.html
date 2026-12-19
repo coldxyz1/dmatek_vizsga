@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Diszkrét matek vizsga – gyakorló</title>
 <meta name="description" content="Diszkrét matematika (SZE) vizsgafelkészítő: leckék, végtelen gyakorlófeladat, Leitner-kártyák, vizsgaszimulátor, mintavizsgák és lépésenkénti megoldók.">
-<meta name="theme-color" content="#1A2238">
+<meta name="theme-color" content="#10152A">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -13,18 +13,18 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" media="print" onload="this.media='all'">
 <style>
   /* Gyors betöltőképernyő – inline, hogy azonnal megjelenjen */
-  #boot{position:fixed;inset:0;z-index:100;background:#1A2238;color:#EEF2F6;display:grid;place-items:center;font:600 14px/1 ui-monospace,monospace;transition:clip-path .55s cubic-bezier(.7,0,.2,1)}
+  #boot{position:fixed;inset:0;z-index:100;background:#10152A;color:#EEF2F6;display:grid;place-items:center;font:600 14px/1 ui-monospace,monospace;transition:clip-path .55s cubic-bezier(.7,0,.2,1)}
   #boot svg{width:min(240px,60vw);height:auto;overflow:visible}
   #boot line{stroke:#EEF2F6;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;animation:bd .5s ease forwards}
-  #boot circle{fill:#1A2238;stroke:#FFD43B;stroke-width:2.5;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:bn .3s ease forwards}
-  #boot .n{margin-top:18px;letter-spacing:.08em;text-align:center}
+  #boot circle{fill:var(--c);stroke:#10152A;stroke-width:3;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:bn .3s ease forwards}
+  #boot .n{margin:18px auto 0;width:fit-content;padding:2px 10px;letter-spacing:.08em;text-align:center;background:linear-gradient(90deg,#FFE14D var(--bp,0%),#C9D2E3 0);border-radius:4px}
   #boot.out{clip-path:circle(0% at 50% 50%)}
   html.seen #boot line,html.seen #boot circle{animation-duration:.15s}
   @keyframes bd{to{stroke-dashoffset:0}} @keyframes bn{to{transform:scale(1)}}
   @media (prefers-reduced-motion:reduce){#boot{display:none}}
 </style>
 <script>try{if(localStorage.getItem('dm-seen'))document.documentElement.classList.add('seen');var t=localStorage.getItem('dm-theme');if(t||matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme=t||'dark'}catch(e){}</script>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.min.css">
 </head>
 <body>
 <div id="boot" aria-hidden="true">
@@ -36,17 +36,17 @@
       <line pathLength="1" x1="90" y1="105" x2="160" y2="60" style="animation-delay:.28s"/>
       <line pathLength="1" x1="90" y1="15" x2="90" y2="105" style="animation-delay:.34s"/>
       <line pathLength="1" x1="160" y1="60" x2="220" y2="60" style="animation-delay:.42s"/>
-      <circle cx="20" cy="60" r="8" style="animation-delay:0s"/><circle cx="90" cy="15" r="8" style="animation-delay:.1s"/>
-      <circle cx="90" cy="105" r="8" style="animation-delay:.18s"/><circle cx="160" cy="60" r="8" style="animation-delay:.3s"/>
-      <circle cx="220" cy="60" r="8" style="animation-delay:.45s"/>
+      <circle cx="20" cy="60" r="8" style="--c:#FFE14D;animation-delay:0s"/><circle cx="90" cy="15" r="8" style="--c:#FF8FC4;animation-delay:.1s"/>
+      <circle cx="90" cy="105" r="8" style="--c:#6CCBFF;animation-delay:.18s"/><circle cx="160" cy="60" r="8" style="--c:#8BE39A;animation-delay:.3s"/>
+      <circle cx="220" cy="60" r="8" style="--c:#BBA6FF;animation-delay:.45s"/>
     </svg>
-    <div class="n"><span id="bootn">0</span>%</div>
+    <div class="n" style="color:#10152A"><span id="bootn">0</span>%</div>
   </div>
 </div>
 <script>
-(function(){var b=document.getElementById('boot'),n=document.getElementById('bootn'),seen=document.documentElement.classList.contains('seen'),T=seen?380:950,t0=performance.now(),done=false;
+(function(){var b=document.getElementById('boot'),n=document.getElementById('bootn'),seen=document.documentElement.classList.contains('seen'),T=seen?360:800,t0=performance.now(),done=false;
 function hide(){if(done)return;done=true;b.classList.add('out');setTimeout(function(){b.remove()},600);try{localStorage.setItem('dm-seen','1')}catch(e){}}
-function tick(t){var p=Math.min(1,(t-t0)/T);n.textContent=Math.round(p*100);if(p<1&&!done)requestAnimationFrame(tick);else hide()}
+function tick(t){var p=Math.min(1,(t-t0)/T);n.textContent=Math.round(p*100);n.parentNode.style.setProperty('--bp',Math.round(p*100)+'%');if(p<1&&!done)requestAnimationFrame(tick);else hide()}
 requestAnimationFrame(tick);b.addEventListener('click',hide);setTimeout(hide,2500);})();
 </script>
 
@@ -68,13 +68,7 @@ requestAnimationFrame(tick);b.addEventListener('click',hide);setTimeout(hide,250
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div class="cursor-dot" aria-hidden="true"></div><div class="cursor-ring" aria-hidden="true"></div>
 
-<script src="algos.js"></script>
-<script src="graphs.js"></script>
-<script src="data.js"></script>
-<script src="lessons.js"></script>
-<script src="glossary.js"></script>
-<script src="gen.js"></script>
-<script src="app.js"></script>
-<script src="learn.js"></script>
+<!-- Forrás: algos.js, graphs.js, data.js, lessons.js, glossary.js, gen.js, app.js, learn.js → build.sh → app.min.js -->
+<script src="app.min.js"></script>
 </body>
 </html>
