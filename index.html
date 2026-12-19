@@ -23,7 +23,7 @@
   @keyframes bd{to{stroke-dashoffset:0}} @keyframes bn{to{transform:scale(1)}}
   @media (prefers-reduced-motion:reduce){#boot{display:none}}
 </style>
-<script>try{if(localStorage.getItem('dm-seen'))document.documentElement.classList.add('seen');var t=localStorage.getItem('dm-theme');if(t||matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme=t||'dark'}catch(e){}</script>
+<script>try{var h=location.hash;if(h&&h!=='#'&&h!=='#/')document.documentElement.classList.add('deep');if(localStorage.getItem('dm-seen'))document.documentElement.classList.add('seen');var t=localStorage.getItem('dm-theme');if(t||matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme=t||'dark'}catch(e){}</script>
 <link rel="stylesheet" href="style.min.css">
 </head>
 <body>
@@ -45,7 +45,7 @@
 </div>
 <script>
 (function(){var b=document.getElementById('boot'),n=document.getElementById('bootn'),seen=document.documentElement.classList.contains('seen'),T=seen?360:800,t0=performance.now(),done=false;
-function hide(){if(done)return;done=true;b.classList.add('out');setTimeout(function(){b.remove()},600);try{localStorage.setItem('dm-seen','1')}catch(e){}}
+function hide(){if(done)return;done=true;b.classList.add('out');document.documentElement.classList.add('booted');setTimeout(function(){b.remove()},600);try{localStorage.setItem('dm-seen','1')}catch(e){}}
 function tick(t){var p=Math.min(1,(t-t0)/T);n.textContent=Math.round(p*100);n.parentNode.style.setProperty('--bp',Math.round(p*100)+'%');if(p<1&&!done)requestAnimationFrame(tick);else hide()}
 requestAnimationFrame(tick);b.addEventListener('click',hide);setTimeout(hide,2500);})();
 </script>
@@ -61,14 +61,26 @@ requestAnimationFrame(tick);b.addEventListener('click',hide);setTimeout(hide,250
     <nav id="nav"></nav>
     <p class="rail-foot">SZE · Diszkrét matematika<br>Anyagok: SzE-learning kurzus</p>
   </aside>
-  <main id="main" tabindex="-1"></main>
+  <main id="main" tabindex="-1"><section class="hero3" id="pre">
+      <div class="h3txt">
+        <h1 class="mega" aria-label="Diszkrét matek vizsga"><span class="w " aria-hidden="true"><span class="wi">Diszkrét</span></span><span class="w hl" aria-hidden="true"><span class="wi">matek</span></span><span class="w sm" aria-hidden="true"><span class="wi">vizsga</span></span></h1>
+        <p class="lede">Hat feladattípus, mindig ugyanaz a felépítés. Leckék lépésenként, végtelen új feladat azonnali ellenőrzéssel, kártyák és vizsgaszimulátor — a hivatalos megoldólapok formájában.</p>
+        <div class="hero-cta"><a class="btn primary" href="#/tanulas">Kezdd a leckékkel</a><a class="btn" href="#/edzes/vegyes">Vegyes gyakorlás</a><a class="btn ghost" href="#/szimulacio">Próbavizsga</a></div>
+      </div>
+      <figure class="hero-graph" style="margin:0">
+        <div class="cap"><span id="heroCap">Dijkstra az A pontból — kattints egy pontra, és onnan fut</span><span id="heroStep" class="mono"></span></div>
+        <div id="heroSvg" class="clickable"></div>
+        <div class="tbl-wrap" id="heroTbl"></div>
+      </figure>
+    </section></main>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Mobil navigáció"></nav>
 <dialog id="sheet" aria-label="Menü"><div class="sheet-tools"><button type="button" class="btn" data-search>Keresés</button><button type="button" class="btn" data-theme-toggle>◐ Téma</button></div><nav id="sheetNav"></nav></dialog>
 <canvas id="confetti" aria-hidden="true"></canvas>
 <div class="cursor-dot" aria-hidden="true"></div><div class="cursor-ring" aria-hidden="true"></div>
 
-<!-- Forrás: algos.js, graphs.js, data.js, lessons.js, glossary.js, gen.js, app.js, learn.js → build.sh → app.min.js -->
+<!-- Forrás: algos.js, graphs.js, data.js, lessons.js, glossary.js → core.min.js; gen.js, app.js, learn.js → app.min.js (build.sh) -->
+<script src="core.min.js"></script>
 <script src="app.min.js"></script>
 </body>
 </html>

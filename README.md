@@ -17,14 +17,24 @@ Diszkrét matematika (SZE, BSc) vizsgafelkészítő oldal: https://coldxyz1.gith
 - Neobrutál gombok (vastag körvonal, kemény árnyék, lenyomás), kiemelőhegy-kurzor.
 
 ## Teljesítmény
-Lighthouse (mobil, 3 futás átlaga, ugyanazon a gzip-es szerveren):
+Lighthouse (mobil, 5 futás mediánja, ugyanazon a gzip-es szerveren, váltakozva futtatva):
 
-| | pontszám | FCP | LCP | TBT | CLS | méret |
-|---|---|---|---|---|---|---|
-| v2 | 99 | 1575 ms | 1601 ms | 7 ms | 0.015 | 240 KB |
-| v3 | 100 | 1423 ms | 1523 ms | 4 ms | 0.004 | 237 KB |
+| | pontszám | FCP | LCP | TBT | CLS | Speed Index | méret |
+|---|---|---|---|---|---|---|---|
+| v2 | 99 | 1549 ms | 1663 ms | 1 ms | 0.015 | 2005 ms | 240 KB |
+| v3 | 100 | 1423 ms | 1439 ms | 2 ms | 0.005 | 1851 ms | 236 KB |
 
-Hogyan: a JS egy minifikált bundle (`build.sh` → `app.min.js`, 1 kérés 8 helyett) és minifikált CSS; csak transform/opacity animációk; a kockás háttér fix pszeudo-elemen (`background-attachment:fixed` helyett, ami minden görgetésnél újrafest); a kurzor rAF-ciklusa nyugalomban leáll; a hős-animáció csak látható, aktív lapon fut (IntersectionObserver + `document.hidden`); `content-visibility:auto` a hajtás alatti részeken és a hosszú listákon; a címsor szavanként animál (betűnkénti helyett, ez felezte a stílusszámítást).
+Mért (throttling nélküli) LCP: v2-ben a JS-renderelés után jött, v3-ban egybeesik az első festéssel.
+
+Hogyan:
+- a kezdőlap hős-szövege előre ki van renderelve az `index.html`-ben, így az LCP nem vár a JS-re (a JS az első betöltéskor csak mellé rakja a többit, nem cseréli le);
+- a JS két minifikált csomag (`build.sh` → `core.min.js` + `app.min.js`, 2 kérés 8 helyett, két rövid fő szálas feladat), a CSS minifikált;
+- csak transform/opacity animációk; a címsor szavanként animál (betűnként kétszer annyi stílusszámítás volt), és csak a betöltőképernyő után indul;
+- a kockás háttér fix pszeudo-elemen (`background-attachment:fixed` helyett, ami minden görgetésnél újrafest);
+- a kurzor rAF-ciklusa nyugalomban leáll; a hős-animáció csak látható, aktív lapon fut (IntersectionObserver + `document.hidden`);
+- `content-visibility:auto` a hajtás alatti részeken és a hosszú listákon.
+
+Kipróbált, de elvetett: saját tárhelyű, szűkített betűk (kevesebb bájt, de rosszabb FCP), `defer` szkriptek (FCP jobb, TBT rosszabb).
 
 Forrásfájlok szerkesztése után: `./build.sh`.
 

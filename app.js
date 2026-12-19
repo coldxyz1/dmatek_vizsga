@@ -109,9 +109,10 @@
     return `<ol class="imap">${D.topics.map((t) => { const p = sc ? Math.round(sc(t.id).score * 100) : 0; return `<li data-t="${t.id}"><a href="#/tema/${t.id}"><span class="inum" style="view-transition-name:tn-${t.id}">${t.n}</span><span class="it">${t.title}</span><span class="is">${t.short}</span><span class="ip mono">${t.pts}</span><span class="ibar" aria-label="haladás ${p}%"><i style="width:${p}%"></i></span></a></li>`; }).join('')}</ol>`;
   }
   const TAPE = ['C(n,k) = n! / (k!·(n−k)!)', 'a ≡ b mod m ⇔ m | a − b', 'lnko(a,b) = a·x + b·y', 'e·d ≡ 1 mod φ(n)', 'max folyam = min vágás', 'Σ d(v) = 2·|E|', 'n<sup>n−2</sup> címkézett fa', 'p → q ≡ ¬p ∨ q', '¬(p ∧ q) ≡ ¬p ∨ ¬q', 'd(u) := d(v) + c(v,u)', 'C(k+n−1, n−1)', 'δ = min(c − f)'];
-  function pageHome() {
+  // A hős szövegrésze az index.html-ben előre ki van renderelve (#pre) – így az LCP nem vár a JS-re.
+  // Ha módosítod, az index.html-ben is módosítsd (a teszt ellenőrzi, hogy egyezik).
+  function heroHTML() {
     const word = (w, cls) => `<span class="w ${cls || ''}" aria-hidden="true"><span class="wi">${w}</span></span>`;
-    const tape = TAPE.map((x) => `<span>${x}</span>`).join('');
     return `<section class="hero3">
       <div class="h3txt">
         <h1 class="mega" aria-label="Diszkrét matek vizsga">${word('Diszkrét')}${word('matek', 'hl')}${word('vizsga', 'sm')}</h1>
@@ -123,7 +124,11 @@
         <div id="heroSvg" class="clickable"></div>
         <div class="tbl-wrap" id="heroTbl"></div>
       </figure>
-    </section>
+    </section>`;
+  }
+  function pageHome(restOnly) {
+    const tape = TAPE.map((x) => `<span>${x}</span>`).join('');
+    return `${restOnly ? '' : heroHTML()}
     <div class="tape" aria-hidden="true"><div class="tape-track">${tape}${tape}</div></div>
     <div id="homeExtra"></div>
     <h2>A vizsga hat feladata</h2>
@@ -655,7 +660,7 @@
   }
 
   // közös eszközök a többi modulnak (learn.js)
-  window.UI = {
+  window.UI = { heroHTML,
     $, $$, esc, fmt, big, neg, store, reduce, drawGraph, edgeIndex, treeSvg, ttTable, dijkstraTable, euclidTable,
     congText, dioText, powText, rsaText, ffText, pruferDecText, pruferEncText, dnfText, entText, eqText, ttMini, dijText, mstText,
     confetti: (x, y) => confetti(x, y), scramble: (el) => scramble(el), topicById, cardHTML, mountSolver, rerender: () => render(),
@@ -670,7 +675,7 @@
     const go = () => {
       let html, after = null;
       switch (r[0]) {
-        case undefined: html = pageHome(); after = () => { mountHero(); if (window.EXT && window.EXT.homeAfter) window.EXT.homeAfter(); }; break;
+        case undefined: html = first && $('#pre') ? null : pageHome(); after = () => { mountHero(); if (window.EXT && window.EXT.homeAfter) window.EXT.homeAfter(); }; break;
         case 'temak': html = pageTopics(); break;
         case 'tema': html = pageTopic(r[1]); after = () => { const t = topicById(r[1]); if (t) mountSolver($('#solverMount'), t.solver, takePreset(t.solver)); }; break;
         case 'minta': html = pageExam(r[1]); break;
@@ -681,7 +686,8 @@
           if (ext) { const o = ext(r); html = o.html; after = o.after; } else { html = pageHome(); after = mountHero; }
         }
       }
-      main.innerHTML = html;
+      if (html === null) { const pre = $('#pre'); pre.removeAttribute('id'); pre.insertAdjacentHTML('afterend', pageHome(true)); } // első betöltés: az előrenderelt hős marad (nem villan, nem animál újra)
+      else main.innerHTML = html;
       const tAcc = r[0] === 'tema' || r[0] === 'lecke' ? r[1] : (r[0] === 'edzes' && window.Gen && Gen.GEN[r[1]] ? Gen.GEN[r[1]].topic : '');
       if (tAcc) main.dataset.t = tAcc; else delete main.dataset.t;
       renderNav(r);
@@ -777,6 +783,7 @@
     addEventListener('pointermove', () => { if (!running) { running = true; requestAnimationFrame(loop); } }, { passive: true });
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
+  // defer-rel betöltve: a DOMContentLoaded mindkét csomag lefutása után jön (learn.js EXT-je ekkor már kész)
+  if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', render); else render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();
