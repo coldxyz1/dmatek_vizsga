@@ -2,11 +2,23 @@
 
 Diszkrét matematika (SZE, BSc) vizsgafelkészítő oldal: https://coldxyz1.github.io/dmatek_vizsga/
 
-- A vizsga 6 feladattípusa (kombinatorika, számelmélet/RSA, hálózati folyamok, gráfok/Prüfer, logika, gráfalgoritmusok): hogyan kérdezik, módszer, a hivatalos megoldólapok leírási formája, gyakori hibák.
-- Mintavizsga 1–2 a hivatalos megoldásokkal.
-- Kártyák: a „Gyakorló feladatok a vizsgára” és a ZH-gyakorló feladatai megoldással (haladás mentve a böngészőben).
-- Megoldók, amelyek a hivatalos formátumban írják ki a lépéseket: módosított Euklideszi-táblázat, kongruencia, diofantikus egyenlet, moduláris hatványozás, RSA, Ford–Fulkerson (javító utak, min. vágás), Prüfer-kód, értéktábla/DNF/következtetés, Prim, Kruskal, Dijkstra-táblázat.
+## Részek
+- **Leckék** (29 db, 6 témában): a jegyzet gondolatmenete lépésenként felfedhető kidolgozott példákkal, „fakuló” (befejezendő) példákkal, azonnali visszakérdezéssel, interaktív lejátszókkal (Euklidesz, Dijkstra, Prim, Kruskal, Ford–Fulkerson, értéktábla) és beágyazott gyakorlással.
+- **Edzőterem**: 25 feladattípus-generátor végtelen sok új feladattal (a mintavizsgák típusai), automatikus ellenőrzéssel, tippekkel és hivatalos formátumú megoldással; interaktív feladatok (Dijkstra-tippelés, élek kattintása Kruskal/Prim sorrendben, saját javító utak Ford–Fulkersonnal, Euklidesz-táblázat és értéktábla kitöltése); vegyes gyakorlás.
+- **Kártyák**: Leitner-dobozok (1, 2, 4, 8, 16 nap), húzható (swipe) kártyák, vizsgafeladatok + fogalmak.
+- **Vizsgaszimulátor**: teljes, 51 pontos dolgozat a mintavizsgák szerkezetében, új számokkal, időzítővel és automatikus pontozással.
+- **Mintavizsga 1–2**, a 6 feladattípus leírása, **megoldók**, **puska** (nyomtatható), **fogalomtár**, **haladás** (ajánlás a leggyengébb témára), kereső (Ctrl+K vagy /), sötét téma.
 
-Forrás: a SzE-learning Diszkrét matematika kurzus anyagai. Ahol a megoldólapon nincs válasz, az oldal által számolt érték jelölve van.
+## Ellenőrzés
+- A generátorokat Node-ban teszteltük: 25 típus × 300 seed = 7500 feladat, a saját válaszát mind elfogadja, a hibásat elutasítja; a számjegyes, anagramma- és szétosztásos feladatokat nyers erővel (teljes leszámlálással) is ellenőriztük.
+- Hivatalos megoldásokkal egyező eredmények: max. folyam 19 / 18 / 15 / 20 / 14, RSA d = 253, 40399997^27 mod 2020 = 213, Prüfer-fák, DNF-ek, következtetések.
+- Eltérések jelölve az oldalon: 2. mintavizsga 5c 1. indoklása (B, H elhagyása csak 2 komponenst ad), gyakorló 42. (a megoldólap szerint nem helyes, értéktáblával helyes).
 
-Animációk forrásai: View Transitions (Kevin Powell), text scramble (Justin Windle CodePen), spotlight kártyák (Hyperplexed), SVG vonalrajzolás stroke-dasharray-jel (Jake Archibald / CSS-Tricks).
+## Tervezési források
+- Kidolgozott példák kezdőknek, váltakozva gyakorlással; fakuló példák (worked-example effect, van Gog & Kester; Schwonke et al. 2009).
+- Algoritmus-vizualizáció: tippelj előbb, aztán nézd meg a lépést (VisuAlgo e-lecture; predict-then-reveal).
+- Vegyes (interleaved) gyakorlás: Rohrer et al. (2014, 2019) – jobb késleltetett teszteredmények.
+- Leitner-rendszer (Sebastian Leitner, 1972) a kártyákhoz.
+- Animációk: View Transitions (Kevin Powell), text scramble (Justin Windle CodePen), spotlight kártyák (Hyperplexed), SVG vonalrajzolás stroke-dasharray-jel (Jake Archibald / CSS-Tricks), swipe kártyák pointer eventekkel (Christian Heilmann; Frontend Masters – pointer events).
+
+Forrás: a SzE-learning Diszkrét matematika kurzus anyagai.

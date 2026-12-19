@@ -36,7 +36,7 @@
     const minx = Math.min(...xs) - 34, miny = Math.min(...ys) - 34;
     const w = Math.max(...xs) - minx + 34, h = Math.max(...ys) - miny + 34;
     const id = 'ar' + Math.random().toString(36).slice(2, 7);
-    let hlb = '', lines = '', labels = '', nodes = '';
+    let hlb = '', lines = '', labels = '', nodes = '', hits = '';
     g.edges.forEach(([u, v, c], i) => {
       const [x1, y1] = P[u], [x2, y2] = P[v];
       const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1;
@@ -45,13 +45,16 @@
       let cls = 'e';
       if (o.tree && o.tree.has(i)) cls += ' tree';
       if (o.hl && o.hl.has(i)) cls += ' on';
+      if (o.bad && o.bad.has(i)) cls += ' bad';
+      if (o.dim && o.dim.has(i)) cls += ' dim';
       if (o.cut && o.cut.has(i)) cls += ' cut';
       if (o.flows && o.flows[i] === c && c > 0) cls += ' full';
       if (o.hl && o.hl.has(i)) hlb += `<line class="hlb" x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}"/>`;
       lines += `<line class="${cls}" x1="${sx.toFixed(1)}" y1="${sy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}"${g.directed ? ` marker-end="url(#${id}${o.hl && o.hl.has(i) ? 'b' : ''})"` : ''}/>`;
+      if (o.hit) hits += `<line class="hit" data-e="${i}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"><title>(${u}, ${v}) ${c}</title></line>`;
       // címke a felezőpont mellett, merőlegesen eltolva
       let nx = -uy, ny = ux; if (ny > 0 || (ny === 0 && nx > 0)) { nx = -nx; ny = -ny; }
-      const t = 0.5 + (o.labelShift && o.labelShift[i] || 0);
+      const t = 0.5 + ((o.labelShift && o.labelShift[i]) || (g.labelShift && g.labelShift[i]) || 0);
       const lx = x1 + dx * t + nx * 13, ly = y1 + dy * t + ny * 13;
       const txt = o.flows ? `${o.flows[i]}/${c}` : c;
       labels += `<text class="w${o.flows ? ' f' : ''}" x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="central">${txt}</text>`;
@@ -59,12 +62,12 @@
     Object.entries(P).forEach(([n, [x, y]]) => {
       let cls = 'n';
       if (o.nodeCls && o.nodeCls[n]) cls += ' ' + o.nodeCls[n];
-      nodes += `<g class="${cls}"><circle cx="${x}" cy="${y}" r="${R}"/><text x="${x}" y="${y}">${esc(n)}</text>`;
-      if (o.dl && o.dl[n] != null) nodes += `<text class="dl" x="${x}" y="${y - R - 7}">${esc(o.dl[n])}</text>`;
+      nodes += `<g class="${cls}" data-n="${esc(n)}"${o.nodesClickable ? ' role="button" tabindex="0" aria-label="' + esc(n) + ' pont"' : ''}><circle cx="${x}" cy="${y}" r="${R}"/><text x="${x}" y="${y}">${esc(n)}</text>`;
+      if (o.dl && o.dl[n] != null) nodes += `<text class="dl" x="${x}" y="${y - R - 9}">${esc(o.dl[n])}</text>`;
       nodes += '</g>';
     });
-    const defs = g.directed ? `<defs><marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1A2238"/></marker><marker id="${id}b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F57E0"/></marker></defs>` : '';
-    return `<svg class="gsvg" viewBox="${minx} ${miny} ${w} ${h}" role="img" aria-label="${esc(g.title || 'gráf')}">${defs}${hlb}${lines}${labels}${nodes}</svg>`;
+    const defs = g.directed ? `<defs><marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ar" d="M0,0 L10,5 L0,10 z"/></marker><marker id="${id}b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="arb" d="M0,0 L10,5 L0,10 z"/></marker></defs>` : '';
+    return `<svg class="gsvg" viewBox="${minx} ${miny} ${w} ${h}" role="img" aria-label="${esc(g.title || 'gráf')}">${defs}${hlb}${lines}${hits}${labels}${nodes}</svg>`;
   }
   const edgeIndex = (g, u, v, undirected) => g.edges.findIndex(([a, b]) => (a === u && b === v) || (undirected && a === v && b === u));
 
@@ -73,21 +76,30 @@
     home: '<path d="M3 11l9-7 9 7v9H3z"/>', topics: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7l3 9M16 7l-3 9M8.5 6h7"/>',
     exam: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/>', cards: '<rect x="4" y="6" width="13" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/>',
     solve: '<path d="M4 20l6-6M14 4l6 6-8 8-6-6z"/>',
+    learn: '<path d="M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-3a3 3 0 0 0-3 3"/>', drill: '<path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5"/><path d="M18 3v4h-4M6 21v-4h4"/>',
+    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
   };
   function renderNav(route) {
     const cur = route.join('/');
-    const link = (href, k, label) => `<a href="#/${href}"${cur === href || (href && cur.startsWith(href + '/')) && href !== '' ? ' aria-current="page"' : (href === '' && cur === '' ? ' aria-current="page"' : '')}><span class="k">${k}</span>${label}</a>`;
-    $('#nav').innerHTML =
-      link('', '◦', 'Áttekintés') +
+    const isCur = (href) => (href === '' ? cur === '' : cur === href || cur.startsWith(href + '/'));
+    const link = (href, k, label, badge) => `<a href="#/${href}"${isCur(href) ? ' aria-current="page"' : ''}><span class="k">${k}</span><span class="lbl">${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</a>`;
+    const due = window.EXT && window.EXT.dueCount ? window.EXT.dueCount() : 0;
+    const html =
+      link('', '◦', 'Áttekintés') + link('tanulas', '✎', 'Leckék') + link('haladas', '◔', 'Haladás') +
       '<div class="grp">A 6 vizsgafeladat</div>' +
       D.topics.map((t) => link('tema/' + t.id, t.n, t.title)).join('') +
       '<div class="grp">Gyakorlás</div>' +
-      link('minta/mv1', 'M1', 'Mintavizsga 1.') + link('minta/mv2', 'M2', 'Mintavizsga 2.') +
-      link('gyakorlas', '▣', 'Kártyák') + link('megoldo', '⚙', 'Megoldók');
+      link('edzes', '⟳', 'Edzőterem') + link('kartyak', '▣', 'Kártyák', due || '') +
+      link('minta/mv1', 'M1', 'Mintavizsga 1.') + link('minta/mv2', 'M2', 'Mintavizsga 2.') + link('szimulacio', '⏱', 'Vizsgaszimulátor') +
+      '<div class="grp">Eszközök</div>' +
+      link('megoldo', '⚙', 'Megoldók') + link('puska', '≡', 'Puska') + link('fogalmak', 'Aa', 'Fogalomtár') + link('gyakorlas', '☰', 'Feladatgyűjtemény');
+    $('#nav').innerHTML = html;
+    const sheet = $('#sheetNav'); if (sheet) sheet.innerHTML = html;
     const tab = (href, ic, label, match) => `<a href="#/${href}"${match ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg>${label}</a>`;
     const r0 = route[0] || '';
-    $('#tabbar').innerHTML = tab('', 'home', 'Áttekintés', r0 === '') + tab('temak', 'topics', 'Témák', r0 === 'temak' || r0 === 'tema') +
-      tab('minta/mv1', 'exam', 'Minta', r0 === 'minta') + tab('gyakorlas', 'cards', 'Kártyák', r0 === 'gyakorlas') + tab('megoldo', 'solve', 'Megoldók', r0 === 'megoldo');
+    $('#tabbar').innerHTML = tab('', 'home', 'Áttekintés', r0 === '') + tab('tanulas', 'learn', 'Leckék', r0 === 'tanulas' || r0 === 'lecke') +
+      tab('edzes', 'drill', 'Edzés', r0 === 'edzes') + tab('kartyak', 'cards', 'Kártyák', r0 === 'kartyak') +
+      `<button type="button" class="tabmenu" data-menu aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.menu}</svg>Menü</button>`;
   }
 
   /* ===================== Oldalak ===================== */
@@ -98,8 +110,8 @@
     return `<section class="hero">
       <div>
         <h1 data-scramble>Diszkrét matek vizsga</h1>
-        <p class="lede">Minden vizsga ugyanabból a hat feladattípusból áll. Itt mind a hat megvan, abban a formában, ahogy a hivatalos megoldások leírják — és egy megoldó, ami lépésről lépésre kiírja őket.</p>
-        <div class="hero-cta"><a class="btn primary" href="#/minta/mv1">Mintavizsga megírása</a><a class="btn" href="#/gyakorlas">Kártyák</a></div>
+        <p class="lede">Minden vizsga ugyanabból a hat feladattípusból áll. Itt megtanulod mindet: leckék lépésenként, végtelen sok új gyakorlófeladat azonnali ellenőrzéssel, kártyák, és egy vizsgaszimulátor, ami a hivatalos megoldások formáját követi.</p>
+        <div class="hero-cta"><a class="btn primary" href="#/tanulas">Kezdd a leckékkel</a><a class="btn" href="#/edzes/vegyes">Vegyes gyakorlás</a><a class="btn ghost" href="#/szimulacio">Próbavizsga</a></div>
       </div>
       <figure class="hero-graph" style="margin:0">
         <div class="cap"><span>Mintavizsga 1., 6c — Dijkstra az A pontból</span><span id="heroStep" class="mono"></span></div>
@@ -107,6 +119,7 @@
         <div class="tbl-wrap" id="heroTbl"></div>
       </figure>
     </section>
+    <div id="homeExtra"></div>
     <h2>A vizsga felépítése</h2>
     <p class="muted">A két mintavizsga alapján: 6 feladat, összesen kb. 50 pont. Az „Az algoritmus lépéseit is írja le!” kérés szinte minden gráfos feladatban ott van.</p>
     ${examMap()}
@@ -564,6 +577,73 @@
     run();
   }
 
+
+  /* ===================== Megoldásszövegek (újrahasznosítható) ===================== */
+  function ffText(g, firstStr) {
+    const nodes = Object.keys(g.pos);
+    const fp = firstStr ? String(firstStr).split(/[,\s–-]+/).filter(Boolean) : null;
+    const r = A.fordFulkerson(nodes, g.edges, g.s || 's', g.t || 't', fp && fp.length > 1 ? fp : null);
+    let h = `<p class="hint">Kezdetben minden élen 0 a folyam.${fp ? ` Az első javító út a megadott ${fp.join('–')}.` : ''} A további utak választása tetszőleges, a maximum ugyanaz.</p><ol class="steps">${r.steps.map((st) => {
+      const parts = st.edges.map((e) => (e.fwd ? `(${e.u},${e.v})` : `(${e.v}←${e.u}) hátra`));
+      return `<li><b>${st.seq.join('–')}</b>: ${parts.join(', ')}. δ = <b>${st.delta}</b>${st.d2 !== Infinity ? ` (δ₁ = ${st.d1}, δ₂ = ${st.d2})` : ''}.</li>`;
+    }).join('')}</ol>`;
+    h += `<p>Nincs több javító út. A maximális folyam értéke <span class="result">${r.value}</span>. Egy minimális vágás: X = {${r.cut.join(', ')}}, értéke ${r.cutValue.value}.</p>`;
+    const cutIdx = new Set(g.edges.map((e, i) => (r.cut.includes(e[0]) && !r.cut.includes(e[1]) ? i : -1)).filter((i) => i >= 0));
+    h += `<div class="gbox">${drawGraph(g, { flows: r.flow.map((f) => f.f), cut: cutIdx, nodeCls: Object.fromEntries(r.cut.map((n) => [n, 'inX'])) })}</div>`;
+    return h;
+  }
+  function pruferDecText(code) {
+    const c = Array.isArray(code) ? code : String(code).split(/[^0-9]+/).filter(Boolean).map(Number);
+    const n = c.length + 1, r = A.pruferDecode(c);
+    let h = `<div class="tbl-wrap"><table class="t"><tr><th>i</th><th>vizsgált sorozat</th><th>vᵢ</th><th>él (uᵢ, vᵢ)</th></tr>`;
+    r.edges.forEach(([u, v], i) => { const seq = [...r.v.slice(0, i), ...c.slice(i)]; h += `<tr><td>${i + 1}</td><td class="l">(${seq.join(',')})</td><td class="hl">${v}</td><td>(${u},${v})</td></tr>`; });
+    return h + `</table></div><p>A fában a <span class="result">${r.edges.map(([u, v]) => `(${u},${v})`).join(', ')}</span> élek vannak benne.</p><div class="gbox">${treeSvg(n, r.edges)}</div>`;
+  }
+  function pruferEncText(n, edges) {
+    const es = typeof edges === 'string' ? [...edges.matchAll(/(\d+)\s*,\s*(\d+)/g)].map((m) => [+m[1], +m[2]]) : edges;
+    const r = A.pruferEncode(n, es);
+    return `<ol class="steps">${r.code.map((c, i) => `<li>Legkisebb sorszámú elsőfokú pont: ${r.removed[i]} → elhagyjuk, a szomszédját (<b>${c}</b>) felírjuk.</li>`).join('')}</ol><p>Prüfer-kód: <span class="result">(${r.code.join(',')})</span></p><div class="gbox">${treeSvg(n, es)}</div>`;
+  }
+  function dnfText(f) {
+    const r = A.dnf(f);
+    return ttTable(r.tt, [A.show(A.parse(f))], (row) => row.vals[0]) + `<p>Az igaz sorokból (kiemelve) a teljes DNF:</p><p class="mono dnf"><mark>${r.text}</mark></p>`;
+  }
+  function entText(prem, concl) {
+    const P2 = Array.isArray(prem) ? prem : String(prem).split(';').map((x) => x.trim()).filter(Boolean);
+    const r = A.entails(P2, concl), k = P2.length;
+    return ttTable(r.tt, [...P2.map((x) => A.show(A.parse(x))), A.show(A.parse(concl))], (row) => row.vals.slice(0, k).every(Boolean) && !row.vals[k]) +
+      (r.valid ? `<p><span class="result">Helyes</span>: nincs olyan sor, ahol minden premissza igaz, a konklúzió hamis.</p>` : `<p><span class="result">Nem helyes</span>: pl. ${r.tt.vlist.map((v) => `|${v}| = ${r.counter[0].env[v] ? 'i' : 'h'}`).join(', ')} esetén a premisszák igazak, a konklúzió hamis (kiemelt sor).</p>`);
+  }
+  function eqText(f1, f2) {
+    const r = A.equivalent(f1, f2);
+    return ttTable(r.tt, [A.show(A.parse(f1)), A.show(A.parse(f2))], (row) => row.vals[0] !== row.vals[1]) + (r.eq ? `<p><span class="result">Ekvivalensek</span>: minden sorban azonos az értékük.</p>` : `<p><span class="result">Nem ekvivalensek</span>: a kiemelt sor(ok)ban eltérnek.</p>`);
+  }
+  function ttMini(fs) { const r = A.truthTable(fs); return ttTable(r, fs.map((f) => A.show(A.parse(f)))); }
+  function dijText(g, s) {
+    const nodes = Object.keys(g.pos).sort(), r = A.dijkstra(nodes, g.edges, s, false);
+    const tree = new Set(r.tree.map(([a, b]) => edgeIndex(g, a, b, true)));
+    return `<div class="tbl-wrap">${dijkstraTable(r, nodes, r.rows.length - 1, false)}</div><p>A legrövidebb utak fenyőjének élei: <span class="result">${r.tree.map(([a, b]) => `(${a}, ${b})`).join(', ')}</span></p><div class="gbox">${drawGraph(g, { tree, dl: Object.fromEntries(nodes.map((n) => [n, r.d[n]])) })}</div>`;
+  }
+  function mstText(g, kind, s) {
+    const nodes = Object.keys(g.pos).sort();
+    const artN = (i) => ([1, 5].includes(i + 1) ? 'az' : 'a') + ` ${i + 1}.`;
+    const artL = (x) => ('AEFILMNORSXYÁÉÍÓÖŐÚÜŰ'.includes(String(x)[0].toUpperCase()) ? 'az ' : 'a ') + x;
+    const cap = (t) => t[0].toUpperCase() + t.slice(1);
+    if (kind === 'prim') {
+      const pr = A.prim(nodes, g.edges, s);
+      return `<p>A Prim algoritmus abból a gráfból indul ki, amelyik egyedül ${artL(s)} pontot tartalmazza. ${cap(pr.steps.map((x, i) => `${artN(i)} lépésben hozzáveszi a (${x.from}, ${x.to}) élt [${x.w}] és ${artL(x.to)} pontot`).join(', '))}. Összsúly: <span class="result">${pr.weight}</span></p><div class="gbox">${drawGraph(g, { tree: new Set(pr.steps.map((x) => edgeIndex(g, x.from, x.to, true))), nodeCls: { [s]: 'cur' } })}</div>`;
+    }
+    const kr = A.kruskal(nodes, g.edges);
+    return `<p>A Kruskal algoritmus abból az üres gráfból indul ki, mely tartalmazza az összes pontot. ${cap(kr.steps.map((e, i) => `${artN(i)} lépésben hozzáveszi a (${e[0]}, ${e[1]}) élt [${e[2]}]`).join(', '))}. Összsúly: <span class="result">${kr.weight}</span></p>${kr.skipped.length ? `<p class="hint">Kihagyva (kört zárna): ${kr.skipped.map((e) => `(${e[0]},${e[1]})`).join(', ')}.</p>` : ''}<div class="gbox">${drawGraph(g, { tree: new Set(kr.steps.map((e) => g.edges.indexOf(e))) })}</div>`;
+  }
+
+  // közös eszközök a többi modulnak (learn.js)
+  window.UI = {
+    $, $$, esc, fmt, big, neg, store, reduce, drawGraph, edgeIndex, treeSvg, ttTable, dijkstraTable, euclidTable,
+    congText, dioText, powText, rsaText, ffText, pruferDecText, pruferEncText, dnfText, entText, eqText, ttMini, dijText, mstText,
+    confetti: (x, y) => confetti(x, y), scramble: (el) => scramble(el), topicById, cardHTML, mountSolver, rerender: () => render(),
+  };
+
   /* ===================== Router ===================== */
   function parseRoute() { return location.hash.replace(/^#\/?/, '').split('/').filter(Boolean); }
   let first = true;
@@ -573,13 +653,16 @@
     const go = () => {
       let html, after = null;
       switch (r[0]) {
-        case undefined: html = pageHome(); after = mountHero; break;
+        case undefined: html = pageHome(); after = () => { mountHero(); if (window.EXT && window.EXT.homeAfter) window.EXT.homeAfter(); }; break;
         case 'temak': html = pageTopics(); break;
         case 'tema': html = pageTopic(r[1]); after = () => { const t = topicById(r[1]); if (t) mountSolver($('#solverMount'), t.solver, takePreset(t.solver)); }; break;
         case 'minta': html = pageExam(r[1]); break;
         case 'gyakorlas': html = pagePractice(r[1]); break;
         case 'megoldo': html = pageSolvers(r[1]); after = () => { const id = $('#solverMount').dataset.id; mountSolver($('#solverMount'), id, takePreset(id)); }; break;
-        default: html = pageHome(); after = mountHero;
+        default: {
+          const ext = window.EXT && window.EXT.pages[r[0]];
+          if (ext) { const o = ext(r); html = o.html; after = o.after; } else { html = pageHome(); after = mountHero; }
+        }
       }
       main.innerHTML = html;
       renderNav(r);
@@ -632,7 +715,7 @@
 
   /* text scramble */
   function scramble(el) {
-    if (reduce) return;
+    if (reduce || el.textContent.length > 34) return;
     const target = el.textContent, chars = '∧∨¬→↔≡∑∂01ABCDst';
     let frame = 0; const total = 18;
     const q = [...target].map((ch, i) => ({ ch, start: Math.floor(Math.random() * 6), end: 6 + Math.floor(Math.random() * 12) + Math.floor(i / 3) }));
@@ -673,6 +756,6 @@
     loop();
   }
 
-  render();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', render); else render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 })();

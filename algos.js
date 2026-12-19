@@ -376,7 +376,73 @@
     return { tt, eq: diff.length === 0, diff };
   }
 
-  const Algo = { mod, extEuclid, congruence, diophantine, modPow, rsa, fact, perm, binom, multinom,
+
+  /* ---------- Kifejezés-kiértékelő (BigInt): C(n,k), V(n,k), !, ^, *, /, +, - ---------- */
+  function evalExpr(src) {
+    const s = String(src).replace(/·|×/g, '*').replace(/−/g, '-').replace(/\s+/g, '');
+    if (!s) throw new Error('Üres kifejezés');
+    let i = 0;
+    const peek = () => s[i];
+    function expr() { let v = term(); while (peek() === '+' || peek() === '-') { const op = s[i++]; const r = term(); v = op === '+' ? v + r : v - r; } return v; }
+    function term() {
+      let v = power();
+      while (peek() === '*' || peek() === '/') {
+        const op = s[i++]; const r = power();
+        if (op === '*') v *= r; else { if (r === 0n) throw new Error('Nullával osztás'); if (v % r !== 0n) throw new Error('Nem egész hányados: ' + v + ' / ' + r); v /= r; }
+      }
+      return v;
+    }
+    function power() { let b = postfix(); if (peek() === '^') { i++; const e = power(); if (e < 0n) throw new Error('Negatív kitevő'); if (e > 5000n) throw new Error('Túl nagy kitevő'); b = b ** e; } return b; }
+    function postfix() { let v = atom(); while (peek() === '!') { i++; if (v < 0n || v > 3000n) throw new Error('Hibás faktoriális'); v = fact(Number(v)); } return v; }
+    function args() { if (s[i] !== '(') throw new Error('Hiányzik: ('); i++; const a = expr(); if (s[i] !== ',' && s[i] !== ';') throw new Error('Hiányzik: ,'); i++; const b = expr(); if (s[i] !== ')') throw new Error('Hiányzik: )'); i++; return [a, b]; }
+    function atom() {
+      const c = peek();
+      if (c === '-') { i++; return -atom(); }
+      if (c === '(') { i++; const v = expr(); if (s[i] !== ')') throw new Error('Hiányzik: )'); i++; return v; }
+      if (c === 'C' || c === 'V') { i++; const [n, k] = args(); if (n > 100000n || k > 5000n) throw new Error('Túl nagy érték'); return c === 'C' ? binom(Number(n), Number(k)) : perm(Number(n), Number(k)); }
+      const m = /^\d+/.exec(s.slice(i)); if (!m) throw new Error('Váratlan jel: ' + (c || 'vége'));
+      i += m[0].length; return BigInt(m[0]);
+    }
+    const v = expr(); if (i !== s.length) throw new Error('Váratlan jel: ' + s[i]); return v;
+  }
+  const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+  // determinisztikus véletlen (mulberry32) – a feladat a seedből újra előállítható
+  function rng(seed) {
+    let t = seed >>> 0;
+    const r = () => { t += 0x6D2B79F5; let x = t; x = Math.imul(x ^ (x >>> 15), x | 1); x ^= x + Math.imul(x ^ (x >>> 7), x | 61); return ((x ^ (x >>> 14)) >>> 0) / 4294967296; };
+    r.int = (a, b) => a + Math.floor(r() * (b - a + 1));
+    r.pick = (arr) => arr[Math.floor(r() * arr.length)];
+    r.shuffle = (arr) => { const c = arr.slice(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } return c; };
+    return r;
+  }
+  // Erdős–Gallai: megvalósítható-e egyszerű gráffal a fokszámsorozat
+  function graphical(deg) {
+    const d = deg.slice().sort((a, b) => b - a), n = d.length;
+    if (d.reduce((a, b) => a + b, 0) % 2) return false;
+    for (let k = 1; k <= n; k++) {
+      let l = 0; for (let i = 0; i < k; i++) l += d[i];
+      let r = k * (k - 1); for (let i = k; i < n; i++) r += Math.min(d[i], k);
+      if (l > r) return false;
+    }
+    return true;
+  }
+  // Dijkstra/Prim/Kruskal szöveges magyarázatához: egy Dijkstra-iteráció lépései
+  function dijkstraNarration(r, nodes, edges, k) {
+    if (k === 0) return { v: null, lines: [] };
+    const prev = r.rows[k - 1], row = r.rows[k], v = row.v;
+    const dv = prev.cells.find((c) => c.n === v).d;
+    const lines = [];
+    edges.forEach(([a, b, w]) => {
+      let u = null; if (a === v) u = b; else if (b === v) u = a; if (u === null) return;
+      if (!prev.S.includes(u) || u === v) return;
+      const old = prev.cells.find((c) => c.n === u).d;
+      lines.push({ u, w, cand: dv + w, old, better: dv + w < old });
+    });
+    lines.sort((x, y) => (x.u < y.u ? -1 : 1));
+    return { v, dv, lines, minOf: prev.S.map((n) => ({ n, d: prev.cells.find((c) => c.n === n).d })) };
+  }
+
+  const Algo = { evalExpr, gcd, rng, graphical, dijkstraNarration, mod, extEuclid, congruence, diophantine, modPow, rsa, fact, perm, binom, multinom,
     dijkstra, kruskal, prim, fordFulkerson, cutValue, pruferDecode, pruferEncode,
     parse, truthTable, dnf, entails, equivalent, show };
   if (typeof module !== 'undefined') module.exports = Algo; else root.Algo = Algo;

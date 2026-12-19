@@ -25,6 +25,7 @@ window.GRAPHS = {
     title: 'Gyakorló 35. feladat (hálózat)', directed: true, s: 's', t: 't',
     pos: { s: [50, 200], A: [230, 50], B: [470, 50], C: [230, 350], D: [470, 350], t: [650, 200] },
     edges: [['s','A',11],['s','C',9],['A','B',7],['C','D',6],['C','B',4],['D','A',3],['B','t',8],['D','t',8]],
+    labelShift: { 4: -0.22, 5: -0.22 },
   },
   mv1g: {
     title: '1. mintavizsga, 6. feladat (gráf)', directed: false,
