@@ -5,50 +5,34 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Diszkrét matek vizsga – gyakorló</title>
 <meta name="description" content="Diszkrét matematika (SZE) vizsgafelkészítő: leckék, végtelen gyakorlófeladat, Leitner-kártyák, vizsgaszimulátor, mintavizsgák és lépésenkénti megoldók.">
-<meta name="theme-color" content="#10152A">
+<meta name="theme-color" content="#EDEFF2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#111318" media="(prefers-color-scheme: dark)">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,500;12..96,700;12..96,800&family=JetBrains+Mono:wght@400;600&display=swap" media="print" onload="this.media='all'">
-<style>
-  /* Gyors betöltőképernyő – inline, hogy azonnal megjelenjen */
-  #boot{position:fixed;inset:0;z-index:100;background:#10152A;color:#EEF2F6;display:grid;place-items:center;font:600 14px/1 ui-monospace,monospace;transition:clip-path .55s cubic-bezier(.7,0,.2,1)}
-  #boot svg{width:min(240px,60vw);height:auto;overflow:visible}
-  #boot line{stroke:#EEF2F6;stroke-width:2;stroke-dasharray:1;stroke-dashoffset:1;animation:bd .5s ease forwards}
-  #boot circle{fill:var(--c);stroke:#10152A;stroke-width:3;transform-box:fill-box;transform-origin:center;transform:scale(0);animation:bn .3s ease forwards}
-  #boot .n{margin:18px auto 0;width:fit-content;padding:2px 10px;letter-spacing:.08em;text-align:center;background:linear-gradient(90deg,#FFE14D var(--bp,0%),#C9D2E3 0);border-radius:4px}
-  #boot.out{clip-path:circle(0% at 50% 50%)}
-  html.seen #boot line,html.seen #boot circle{animation-duration:.15s}
-  @keyframes bd{to{stroke-dashoffset:0}} @keyframes bn{to{transform:scale(1)}}
-  @media (prefers-reduced-motion:reduce){#boot{display:none}}
-</style>
-<script>try{var h=location.hash;if(h&&h!=='#'&&h!=='#/')document.documentElement.classList.add('deep');if(localStorage.getItem('dm-seen'))document.documentElement.classList.add('seen');var t=localStorage.getItem('dm-theme');if(t||matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme=t||'dark'}catch(e){}</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=STIX+Two+Text:ital,wght@0,400..700;1,400&display=swap" media="print" onload="this.media='all'">
+<script>try{var d=document.documentElement,h=location.hash;if(h&&h!=='#'&&h!=='#/')d.classList.add('deep');if(localStorage.getItem('dm-seen'))d.classList.add('seen');if(matchMedia('(prefers-reduced-motion: reduce)').matches)d.classList.add('booted','rm');var t=localStorage.getItem('dm-theme');if(t||matchMedia('(prefers-color-scheme: dark)').matches)d.dataset.theme=t||'dark'}catch(e){}</script>
 <link rel="stylesheet" href="style.min.css">
+<style>
+  /* Betöltőképernyő: a lap címe + kék tintás aláhúzás rajzolódik (SVG stroke-dashoffset — Jake Archibald, „Animated line drawing in SVG”), majd a fedőlap felemelkedik */
+  #boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#EDEFF2;transition:transform .55s cubic-bezier(.7,0,.2,1)}
+  html[data-theme=dark] #boot{background:#111318}
+  #boot.out{transform:translateY(-100%)}
+  .bt-t{font:700 clamp(24px,5.4vw,34px)/1.2 'STIX Two Text','STIX fb','STIX fb2',serif;color:#1C1F26;text-align:center;padding:0 20px;opacity:0;transform:translateY(8px);animation:btT .45s cubic-bezier(.2,.8,.2,1) .05s forwards}
+  html[data-theme=dark] .bt-t{color:#E4E6EA}
+  .bt-ink{display:block;width:min(300px,64vw);height:18px;margin:8px auto 0;overflow:visible}
+  .bt-ink path{fill:none;stroke:#1F4AA8;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:btD .5s cubic-bezier(.6,0,.25,1) .28s forwards}
+  html[data-theme=dark] .bt-ink path{stroke:#8AB0FF}
+  html.seen .bt-t{animation-duration:.2s;animation-delay:0s} html.seen .bt-ink path{animation-duration:.22s;animation-delay:.05s}
+  html.rm #boot{display:none}
+  @keyframes btT{to{opacity:1;transform:none}} @keyframes btD{to{stroke-dashoffset:0}}
+</style>
+
 </head>
 <body>
-<div id="boot" aria-hidden="true">
-  <div>
-    <svg viewBox="0 0 240 120">
-      <line pathLength="1" x1="20" y1="60" x2="90" y2="15" style="animation-delay:.05s"/>
-      <line pathLength="1" x1="20" y1="60" x2="90" y2="105" style="animation-delay:.12s"/>
-      <line pathLength="1" x1="90" y1="15" x2="160" y2="60" style="animation-delay:.2s"/>
-      <line pathLength="1" x1="90" y1="105" x2="160" y2="60" style="animation-delay:.28s"/>
-      <line pathLength="1" x1="90" y1="15" x2="90" y2="105" style="animation-delay:.34s"/>
-      <line pathLength="1" x1="160" y1="60" x2="220" y2="60" style="animation-delay:.42s"/>
-      <circle cx="20" cy="60" r="8" style="--c:#FFE14D;animation-delay:0s"/><circle cx="90" cy="15" r="8" style="--c:#FF8FC4;animation-delay:.1s"/>
-      <circle cx="90" cy="105" r="8" style="--c:#6CCBFF;animation-delay:.18s"/><circle cx="160" cy="60" r="8" style="--c:#8BE39A;animation-delay:.3s"/>
-      <circle cx="220" cy="60" r="8" style="--c:#BBA6FF;animation-delay:.45s"/>
-    </svg>
-    <div class="n" style="color:#10152A"><span id="bootn">0</span>%</div>
-  </div>
-</div>
-<script>
-(function(){var b=document.getElementById('boot'),n=document.getElementById('bootn'),seen=document.documentElement.classList.contains('seen'),T=seen?360:800,t0=performance.now(),done=false;
-function hide(){if(done)return;done=true;b.classList.add('out');document.documentElement.classList.add('booted');setTimeout(function(){b.remove()},600);try{localStorage.setItem('dm-seen','1')}catch(e){}}
-function tick(t){var p=Math.min(1,(t-t0)/T);n.textContent=Math.round(p*100);n.parentNode.style.setProperty('--bp',Math.round(p*100)+'%');if(p<1&&!done)requestAnimationFrame(tick);else hide()}
-requestAnimationFrame(tick);b.addEventListener('click',hide);setTimeout(hide,2500);})();
-</script>
+<div id="boot" aria-hidden="true"><div><div class="bt-t">Diszkrét matematika vizsga</div><svg class="bt-ink" viewBox="0 0 300 18" preserveAspectRatio="none"><path pathLength="1" d="M3 11C52 6 104 14 156 9S252 5 297 10"/></svg></div></div>
+<script>(function(){var b=document.getElementById('boot'),d=document.documentElement,T=d.classList.contains('seen')?330:880,done=false;function hide(){if(done)return;done=true;d.classList.add('booted');b.classList.add('out');setTimeout(function(){b.remove()},700);try{localStorage.setItem('dm-seen','1')}catch(e){}}if(d.classList.contains('rm')){b.remove();return}setTimeout(hide,T);b.addEventListener('click',hide);setTimeout(hide,2500)})();</script>
 
 <a class="skip" href="#main">Ugrás a tartalomra</a>
 <div class="shell">
@@ -57,26 +41,37 @@ requestAnimationFrame(tick);b.addEventListener('click',hide);setTimeout(hide,250
       <svg viewBox="0 0 40 40" aria-hidden="true"><line x1="8" y1="30" x2="20" y2="9"/><line x1="20" y1="9" x2="32" y2="30"/><line x1="8" y1="30" x2="32" y2="30"/><circle cx="8" cy="30" r="4"/><circle cx="20" cy="9" r="4" class="hot"/><circle cx="32" cy="30" r="4"/></svg>
       <span>dmatek<br><b>vizsga</b></span>
     </a>
-    <div class="rail-tools"><button type="button" data-search aria-label="Keresés (Ctrl+K)">Keresés <kbd>/</kbd></button><button type="button" data-theme-toggle aria-label="Sötét / világos téma">◐ Téma</button></div>
+    <div class="rail-tools"><button type="button" data-search aria-label="Keresés (Ctrl+K)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Keresés <kbd>/</kbd></button><button type="button" data-theme-toggle aria-label="Sötét / világos téma"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>Téma</button></div>
     <nav id="nav"></nav>
     <p class="rail-foot">SZE · Diszkrét matematika<br>Anyagok: SzE-learning kurzus</p>
   </aside>
-  <main id="main" tabindex="-1"><section class="hero3" id="pre">
-      <div class="h3txt">
-        <h1 class="mega" aria-label="Diszkrét matek vizsga"><span class="w " aria-hidden="true"><span class="wi">Diszkrét</span></span><span class="w hl" aria-hidden="true"><span class="wi">matek</span></span><span class="w sm" aria-hidden="true"><span class="wi">vizsga</span></span></h1>
-        <p class="lede">Hat feladattípus, mindig ugyanaz a felépítés. Leckék lépésenként, végtelen új feladat azonnali ellenőrzéssel, kártyák és vizsgaszimulátor — a hivatalos megoldólapok formájában.</p>
-        <div class="hero-cta"><a class="btn primary" href="#/tanulas">Kezdd a leckékkel</a><a class="btn" href="#/edzes/vegyes">Vegyes gyakorlás</a><a class="btn ghost" href="#/szimulacio">Próbavizsga</a></div>
+  <main id="main" tabindex="-1"><section class="home-top" id="pre">
+      <article class="sheet xs" aria-labelledby="xsTitle">
+        <h1 id="xsTitle">Diszkrét matematika vizsga <span class="xs-bsc">(BSc)</span></h1>
+        <p class="xs-sub">Gyakorlólap a SzE-kurzus anyagaiból · 6 feladat, kb. 50 pont</p>
+        <ol class="xs-list"><li style="--i:0"><a class="spot" href="#/tema/komb"><span class="xs-n" style="view-transition-name:tn-komb">1.</span><span class="xs-b"><span class="xs-t">Kombinatorika</span><span class="xs-q">Lottó, számjegyekből képzett számok, kiosztások, anagrammák</span><span class="xs-st" data-st="komb"></span></span><span class="xs-p">(8 pont)</span></a></li><li style="--i:1"><a class="spot" href="#/tema/szam"><span class="xs-n" style="view-transition-name:tn-szam">2.</span><span class="xs-b"><span class="xs-t">Számelmélet és RSA</span><span class="xs-q">Módosított Euklideszi-algoritmus, kongruencia, moduláris hatványozás, RSA</span><span class="xs-st" data-st="szam"></span></span><span class="xs-p">(9 pont)</span></a></li><li style="--i:2"><a class="spot" href="#/tema/folyam"><span class="xs-n" style="view-transition-name:tn-folyam">3.</span><span class="xs-b"><span class="xs-t">Hálózati folyamok</span><span class="xs-q">Vágás értéke, Ford–Fulkerson, minimális vágás</span><span class="xs-st" data-st="folyam"></span></span><span class="xs-p">(9 pont)</span></a></li><li style="--i:3"><a class="spot" href="#/tema/graf"><span class="xs-n" style="view-transition-name:tn-graf">4.</span><span class="xs-b"><span class="xs-t">Gráfok, fák, Prüfer-kód</span><span class="xs-q">Fokszámok, szomszédsági mátrix, Euler-kör/út, Prüfer-kód</span><span class="xs-st" data-st="graf"></span></span><span class="xs-p">(5–6 pont)</span></a></li><li style="--i:4"><a class="spot" href="#/tema/logika"><span class="xs-n" style="view-transition-name:tn-logika">5.</span><span class="xs-b"><span class="xs-t">Matematikai logika</span><span class="xs-q">Szöveges következtetés, DNF, ekvivalencia, igaz/hamis állítások</span><span class="xs-st" data-st="logika"></span></span><span class="xs-p">(9 pont)</span></a></li><li style="--i:5"><a class="spot" href="#/tema/algo"><span class="xs-n" style="view-transition-name:tn-algo">6.</span><span class="xs-b"><span class="xs-t">Gráfalgoritmusok</span><span class="xs-q">Prim, Kruskal, Dijkstra-táblázat, Hamilton-kör indoklása</span><span class="xs-st" data-st="algo"></span></span><span class="xs-p">(10 pont)</span></a></li></ol>
+        <p class="xs-foot">Egy feladatra kattintva: hogyan kérdezik, milyen módszer kell, hogyan kell leírni, és megoldó.</p>
+      </article>
+      <div class="home-side">
+        <section class="sheet pr" aria-labelledby="prTitle">
+          <div class="pr-head"><h2 id="prTitle">Gyakorolj most</h2><a href="#/edzes/vegyes">Vegyes gyakorlás</a></div>
+          <div id="homeProb" class="pr-body"><article class="prob" data-pre="" data-t="komb">
+      <div class="prob-head"><span class="ptopic">1. Kombinatorika</span><span class="ptitle">Lottó</span><span class="pseed" title="Feladat azonosító">#2026</span></div>
+      <div class="prob-q">A ötöslottón 90 számból 5 számot húznak. Hány olyan eredmény van, melyben van páros szám?</div>
+      
+      
+      <div class="inter"></div>
+      <div class="parts"><label class="part" data-part="0"><span class="plabel">Eredmény (szám vagy kifejezés, pl. <span class="binom" role="img" aria-label="90 alatt 5"><span><i>90</i><i>5</i></span></span>-<span class="binom" role="img" aria-label="45 alatt 5"><span><i>45</i><i>5</i></span></span>)</span><input type="text" autocomplete="off" spellcheck="false" placeholder="szám vagy kifejezés"><span class="mark"></span></label></div>
+      <div class="prob-actions"><button class="btn primary" data-act="check">Ellenőrzés</button><button class="btn ghost" data-act="hint">Tipp</button><button class="btn ghost" data-act="sol">Megoldás</button><button class="btn" data-act="next">Új feladat</button></div>
+      <div class="fbk" aria-live="polite"></div><div class="hints"></div><div class="solution"></div>
+    </article></div>
+        </section>
+        <section class="sheet nx" id="homeNext" aria-label="Folytatás"></section>
       </div>
-      <figure class="hero-graph" style="margin:0">
-        <div class="cap"><span id="heroCap">Dijkstra az A pontból — kattints egy pontra, és onnan fut</span><span id="heroStep" class="mono"></span></div>
-        <div id="heroSvg" class="clickable"></div>
-        <div class="tbl-wrap" id="heroTbl"></div>
-      </figure>
     </section></main>
 </div>
 <nav class="tabbar" id="tabbar" aria-label="Mobil navigáció"></nav>
-<dialog id="sheet" aria-label="Menü"><div class="sheet-tools"><button type="button" class="btn" data-search>Keresés</button><button type="button" class="btn" data-theme-toggle>◐ Téma</button></div><nav id="sheetNav"></nav></dialog>
-<canvas id="confetti" aria-hidden="true"></canvas>
+<dialog id="sheet" aria-label="Menü"><div class="sheet-tools"><button type="button" class="btn" data-search>Keresés</button><button type="button" class="btn" data-theme-toggle>Sötét / világos téma</button></div><nav id="sheetNav"></nav></dialog>
 
 <!-- Forrás: algos.js, graphs.js, data.js, lessons.js, glossary.js → core.min.js; gen.js, app.js, learn.js → app.min.js (build.sh) -->
 <script src="core.min.js"></script>

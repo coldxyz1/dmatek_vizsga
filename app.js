@@ -1,10 +1,6 @@
-/* Diszkrét matek vizsga – alkalmazás.
-   Animációs technikák (kutatás alapján):
-   - Képernyőváltás: View Transitions API — Kevin Powell, „View transitions crash course” (YouTube / Frontend Masters).
-   - Címek „dekódolása”: text scramble — Justin Windle CodePen „A little text decoding / scramble effect”, Hyperplexed stílusban.
-   - Kártya spotlight: egérkövető radial-gradient (Hyperplexed, youtu.be/oIm6qKTtmH4 ötlete alapján).
-   - Gráfrajzolás a betöltőn: SVG stroke-dasharray/pathLength vonalrajzolás (Jake Archibald, CSS-Tricks).
-   - Egyéni kurzor: pontos pont + lerp-pel követő gyűrű, hover/lenyomás állapotok (csak finom mutatónál). */
+/* Diszkrét matek vizsga – alkalmazás (v4 „a vizsgalap” design).
+   Mozgás: csak ahol magyaráz (algoritmus-léptetők) vagy állapotot jelez (kártyafordítás, gombnyomás);
+   a navigáció azonnali, nincs dekoratív animáció (anti-ui-slop: frequency gate). */
 (function () {
   'use strict';
   const A = window.Algo, G = window.GRAPHS, D = window.DM;
@@ -72,116 +68,102 @@
   const edgeIndex = (g, u, v, undirected) => g.edges.findIndex(([a, b]) => (a === u && b === v) || (undirected && a === v && b === u));
 
   /* ===================== Navigáció ===================== */
+  // Ikonok: Lucide (ISC licenc, lucide.dev) – egységes 1.75-ös vonalvastagság
   const ICONS = {
-    home: '<path d="M3 11l9-7 9 7v9H3z"/>', topics: '<circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8 7l3 9M16 7l-3 9M8.5 6h7"/>',
-    exam: '<path d="M6 3h9l4 4v14H6z"/><path d="M9 11h7M9 15h7"/>', cards: '<rect x="4" y="6" width="13" height="15" rx="2"/><path d="M8 3h10a2 2 0 0 1 2 2v12"/>',
-    solve: '<path d="M4 20l6-6M14 4l6 6-8 8-6-6z"/>',
-    learn: '<path d="M4 5h7a3 3 0 0 1 3 3v12a2 2 0 0 0-2-2H4zM20 5h-3a3 3 0 0 0-3 3"/>', drill: '<path d="M4 12a8 8 0 0 1 14-5M20 12a8 8 0 0 1-14 5"/><path d="M18 3v4h-4M6 21v-4h4"/>',
-    menu: '<path d="M4 7h16M4 12h16M4 17h16"/>',
+    home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
+    learn: '<path d="M12 7v14"/><path d="M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z"/>',
+    progress: '<path d="M18 20V10"/><path d="M12 20V4"/><path d="M6 20v-6"/>',
+    drill: '<path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/><path d="m15 5 3 3"/>',
+    cards: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12"/><path d="M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17"/>',
+    exam: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    timer: '<path d="M10 2h4"/><path d="M12 14l3-3"/><circle cx="12" cy="14" r="8"/>',
+    solve: '<rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8"/><path d="M16 14v4"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/>',
+    puska: '<rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/>',
+    gloss: '<path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/><path d="m8 13 4-7 4 7"/><path d="M9.1 11h5.7"/>',
+    list: '<path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8"/><path d="M13 12h8"/><path d="M13 18h8"/>',
+    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+    menu: '<path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/>',
+    arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   };
+  const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
   function renderNav(route) {
     const cur = route.join('/');
     const isCur = (href) => (href === '' ? cur === '' : cur === href || cur.startsWith(href + '/'));
-    const link = (href, k, label, badge) => `<a href="#/${href}"${isCur(href) ? ' aria-current="page"' : ''}><span class="k">${k}</span><span class="lbl">${label}</span>${badge ? `<span class="badge">${badge}</span>` : ''}</a>`;
+    const link = (href, k, label, badge) => `<a href="#/${href}"${isCur(href) ? ' aria-current="page"' : ''}>${ICONS[k] ? icon(k) : `<span class="k">${k}</span>`}<span class="lbl">${label}</span>${badge ? `<span class="badge">${badge}<span class="sr"> esedékes</span></span>` : ''}</a>`;
     const due = window.EXT && window.EXT.dueCount ? window.EXT.dueCount() : 0;
     const html =
-      link('', '◦', 'Áttekintés') + link('tanulas', '✎', 'Leckék') + link('haladas', '◔', 'Haladás') +
+      link('', 'home', 'Áttekintés') + link('tanulas', 'learn', 'Leckék') + link('haladas', 'progress', 'Haladás') +
       '<div class="grp">A 6 vizsgafeladat</div>' +
-      D.topics.map((t) => link('tema/' + t.id, t.n, t.title).replace('<a ', `<a data-t="${t.id}" `)).join('') +
+      D.topics.map((t) => link('tema/' + t.id, t.n + '.', t.title)).join('') +
       '<div class="grp">Gyakorlás</div>' +
-      link('edzes', '⟳', 'Edzőterem') + link('kartyak', '▣', 'Kártyák', due || '') +
-      link('minta/mv1', 'M1', 'Mintavizsga 1.') + link('minta/mv2', 'M2', 'Mintavizsga 2.') + link('szimulacio', '⏱', 'Vizsgaszimulátor') +
+      link('edzes', 'drill', 'Edzőterem') + link('kartyak', 'cards', 'Kártyák', due || '') +
+      link('minta/mv1', 'exam', 'Mintavizsga 1.') + link('minta/mv2', 'exam', 'Mintavizsga 2.') + link('szimulacio', 'timer', 'Vizsgaszimulátor') +
       '<div class="grp">Eszközök</div>' +
-      link('megoldo', '⚙', 'Megoldók') + link('puska', '≡', 'Puska') + link('fogalmak', 'Aa', 'Fogalomtár') + link('gyakorlas', '☰', 'Feladatgyűjtemény');
+      link('megoldo', 'solve', 'Megoldók') + link('puska', 'puska', 'Puska') + link('fogalmak', 'gloss', 'Fogalomtár') + link('gyakorlas', 'list', 'Feladatgyűjtemény');
     $('#nav').innerHTML = html;
     const sheet = $('#sheetNav'); if (sheet) sheet.innerHTML = html;
-    const tab = (href, ic, label, match) => `<a href="#/${href}"${match ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[ic]}</svg>${label}</a>`;
+    const tab = (href, ic, label, match) => `<a href="#/${href}"${match ? ' aria-current="page"' : ''}>${icon(ic)}${label}</a>`;
     const r0 = route[0] || '';
     $('#tabbar').innerHTML = tab('', 'home', 'Áttekintés', r0 === '') + tab('tanulas', 'learn', 'Leckék', r0 === 'tanulas' || r0 === 'lecke') +
       tab('edzes', 'drill', 'Edzés', r0 === 'edzes') + tab('kartyak', 'cards', 'Kártyák', r0 === 'kartyak') +
-      `<button type="button" class="tabmenu" data-menu aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.menu}</svg>Menü</button>`;
+      `<button type="button" class="tabmenu" data-menu aria-haspopup="dialog">${icon('menu')}Menü</button>`;
   }
 
   /* ===================== Oldalak ===================== */
-  // A 6 témának saját kiemelőszíne van (t1–t6); a sorszám view-transition-name-mel átúszik a témaoldalra.
-  function examMap() {
-    const sc = window.EXT && window.EXT.topicScore;
-    return `<ol class="imap">${D.topics.map((t) => { const p = sc ? Math.round(sc(t.id).score * 100) : 0; return `<li data-t="${t.id}"><a href="#/tema/${t.id}"><span class="inum" style="view-transition-name:tn-${t.id}">${t.n}</span><span class="it">${t.title}</span><span class="is">${t.short}</span><span class="ip mono">${t.pts}</span><span class="ibar" aria-label="haladás ${p}%"><i style="width:${p}%"></i></span></a></li>`; }).join('')}</ol>`;
-  }
-  const TAPE = ['C(n,k) = n! / (k!·(n−k)!)', 'a ≡ b mod m ⇔ m | a − b', 'lnko(a,b) = a·x + b·y', 'e·d ≡ 1 mod φ(n)', 'max folyam = min vágás', 'Σ d(v) = 2·|E|', 'n<sup>n−2</sup> címkézett fa', 'p → q ≡ ¬p ∨ q', '¬(p ∧ q) ≡ ¬p ∨ ¬q', 'd(u) := d(v) + c(v,u)', 'C(k+n−1, n−1)', 'δ = min(c − f)'];
-  // A hős szövegrésze az index.html-ben előre ki van renderelve (#pre) – így az LCP nem vár a JS-re.
+  // Kezdőlap = maga a vizsgalap: a 6 feladat a pontszámokkal, mellette egy élő, generált gyakorlófeladat.
+  // A lap felső része az index.html-ben előre ki van renderelve (#pre) – az LCP nem vár a JS-re.
   // Ha módosítod, az index.html-ben is módosítsd (a teszt ellenőrzi, hogy egyezik).
+  function examRows() {
+    return D.topics.map((t) => `<li style="--i:${t.n - 1}"><a class="spot" href="#/tema/${t.id}"><span class="xs-n" style="view-transition-name:tn-${t.id}">${t.n}.</span><span class="xs-b"><span class="xs-t">${t.title}</span><span class="xs-q">${t.short}</span><span class="xs-st" data-st="${t.id}"></span></span><span class="xs-p">(${t.pts})</span></a></li>`).join('');
+  }
   function heroHTML() {
-    const word = (w, cls) => `<span class="w ${cls || ''}" aria-hidden="true"><span class="wi">${w}</span></span>`;
-    return `<section class="hero3">
-      <div class="h3txt">
-        <h1 class="mega" aria-label="Diszkrét matek vizsga">${word('Diszkrét')}${word('matek', 'hl')}${word('vizsga', 'sm')}</h1>
-        <p class="lede">Hat feladattípus, mindig ugyanaz a felépítés. Leckék lépésenként, végtelen új feladat azonnali ellenőrzéssel, kártyák és vizsgaszimulátor — a hivatalos megoldólapok formájában.</p>
-        <div class="hero-cta"><a class="btn primary" href="#/tanulas">Kezdd a leckékkel</a><a class="btn" href="#/edzes/vegyes">Vegyes gyakorlás</a><a class="btn ghost" href="#/szimulacio">Próbavizsga</a></div>
+    return `<section class="home-top">
+      <article class="sheet xs" aria-labelledby="xsTitle">
+        <h1 id="xsTitle">Diszkrét matematika vizsga <span class="xs-bsc">(BSc)</span></h1>
+        <p class="xs-sub">Gyakorlólap a SzE-kurzus anyagaiból · 6 feladat, kb. 50 pont</p>
+        <ol class="xs-list">${examRows()}</ol>
+        <p class="xs-foot">Egy feladatra kattintva: hogyan kérdezik, milyen módszer kell, hogyan kell leírni, és megoldó.</p>
+      </article>
+      <div class="home-side">
+        <section class="sheet pr" aria-labelledby="prTitle">
+          <div class="pr-head"><h2 id="prTitle">Gyakorolj most</h2><a href="#/edzes/vegyes">Vegyes gyakorlás</a></div>
+          <div id="homeProb" class="pr-body"><p class="muted pr-wait">Feladat betöltése…</p></div>
+        </section>
+        <section class="sheet nx" id="homeNext" aria-label="Folytatás"></section>
       </div>
-      <figure class="hero-graph" style="margin:0">
-        <div class="cap"><span id="heroCap">Dijkstra az A pontból — kattints egy pontra, és onnan fut</span><span id="heroStep" class="mono"></span></div>
-        <div id="heroSvg" class="clickable"></div>
-        <div class="tbl-wrap" id="heroTbl"></div>
-      </figure>
     </section>`;
   }
+  const TOOLS = [
+    ['kartyak', 'cards', 'Kártyák', 'A gyakorló feladatsorok kártyákon, ismétlés Leitner-dobozokkal.'],
+    ['szimulacio', 'timer', 'Vizsgaszimulátor', 'Teljes dolgozat új számokkal, időre, automatikus javítással.'],
+    ['minta/mv1', 'exam', 'Mintavizsga 1. és 2.', 'A két hivatalos mintavizsga, a megoldólap szövegével.'],
+    ['megoldo', 'solve', 'Megoldók', 'Saját adatokkal, a megoldólap formájában írja ki a lépéseket.'],
+    ['puska', 'puska', 'Puska', 'Minden képlet és eljárás egy nyomtatható lapon.'],
+    ['fogalmak', 'gloss', 'Fogalomtár', 'A jegyzetek definíciói, kereshetően.'],
+  ];
   function pageHome(restOnly) {
-    const tape = TAPE.map((x) => `<span>${x}</span>`).join('');
     return `${restOnly ? '' : heroHTML()}
-    <div class="tape" aria-hidden="true"><div class="tape-track">${tape}${tape}</div></div>
-    <div id="homeExtra"></div>
-    <h2>A vizsga hat feladata</h2>
-    <p class="muted">A két mintavizsga alapján: 6 feladat, összesen kb. 50 pont. Az „Az algoritmus lépéseit is írja le!” kérés szinte minden gráfos feladatban ott van. A sáv a haladásodat mutatja.</p>
-    ${examMap()}
-    <h2>Mire figyelj</h2>
-    <div class="notes">
-      <div class="note-card spot" data-t="komb"><h3>A végeredmény maradhat képlet</h3><p class="small">A hivatalos kombinatorika-megoldások szorzat / binomiális alakban adják meg az eredményt, pl. ${fmt('C(19,2)·C(31,2)·C(40,1)')}. Az indoklás egy mondata számít.</p></div>
-      <div class="note-card spot" data-t="algo"><h3>Lépések nélkül pontot veszítesz</h3><p class="small">Prim, Kruskal, Dijkstra, Ford–Fulkerson: a megoldólap minden lépést kiír („Az 1. lépésben hozzáveszi a (G,D) élt…”). A megoldók pontosan ezt a szöveget generálják.</p></div>
-      <div class="note-card spot" data-t="logika"><h3>Indokolj</h3><p class="small">Hamilton-kör, Euler-út, következtetés: egy ellenpélda vagy egy fokszám-érv kell, nem csak igen/nem.</p></div>
-      <div class="note-card spot" data-t="szam"><h3>„A vizsgán minden előfordult példa szerepelhet”</h3><p class="small">— áll a gyakorló feladatsor tetején. A Kártyák között a teljes gyakorló sor és a ZH-gyakorló is ott van megoldással.</p></div>
+    <h2>Eszközök</h2>
+    <ul class="tools">${TOOLS.map(([h, ic, t, d]) => `<li><a class="spot" href="#/${h}">${icon(ic)}<span class="tl-t">${t}</span><span class="tl-d">${d}</span><span class="tl-s" data-tool="${h}"></span></a></li>`).join('')}</ul>
+    <h2>Mire figyelj a dolgozatban</h2>
+    <div class="sheet remarks">
+      <p><b>A végeredmény maradhat képlet.</b> A hivatalos kombinatorika-megoldások szorzat vagy binomiális alakban adják meg az eredményt, pl. ${fmt('C(19,2)·C(31,2)·C(40,1)')}. Az indoklás egy mondata számít.</p>
+      <p><b>Lépések nélkül pontot veszítesz.</b> Prim, Kruskal, Dijkstra, Ford–Fulkerson: a megoldólap minden lépést kiír („Az 1. lépésben hozzáveszi a (G,D) élt…”). A megoldók pontosan ezt a szöveget adják.</p>
+      <p><b>Indokolj.</b> Hamilton-kör, Euler-út, következtetés: egy ellenpélda vagy egy fokszám-érv kell, nem csak igen/nem.</p>
+      <p><b>„A vizsgán minden előfordult példa szerepelhet”</b> — áll a gyakorló feladatsor tetején. A Kártyák között a teljes gyakorló sor és a ZH-gyakorló is ott van megoldással.</p>
     </div>
     <p class="footer">Forrás: a SzE-learning Diszkrét matematika kurzus anyagai (${D.sources.join('; ')}). Ahol a megoldólapon nincs válasz, az oldal számolt értéke külön jelölve van.</p>`;
   }
-  let heroTimer = null, heroIO = null;
-  function mountHero() {
-    const g = G.mv1g, nodes = Object.keys(g.pos).sort();
-    let src = 'A', r = A.dijkstra(nodes, g.edges, src, false), k = reduce ? r.rows.length - 1 : 0, visible = true;
-    const paint = () => {
-      const svgHost = $('#heroSvg'); if (!svgHost) return;
-      const row = r.rows[k];
-      const nodeCls = {}; nodes.filter((n) => !row.S.includes(n)).forEach((n) => (nodeCls[n] = 'done')); if (row.v) nodeCls[row.v] = 'cur';
-      const tree = new Set(); const dl = {};
-      row.cells.forEach((c) => { dl[c.n] = c.d === Infinity ? '∞' : c.d; if (c.par) tree.add(edgeIndex(g, c.par, c.n, true)); });
-      svgHost.innerHTML = drawGraph(g, { nodeCls, hl: tree, dl, nodesClickable: true });
-      $('#heroStep').textContent = `${row.it}. iteráció`;
-      $('#heroTbl').innerHTML = dijkstraTable(r, nodes, k, true);
-    };
-    paint();
-    // kattintás egy pontra: onnan indul újra (eseménydelegálás, nem kell minden rajzolásnál újrakötni)
-    $('#heroSvg').onclick = (e) => {
-      const n = e.target.closest('[data-n]'); if (!n) return;
-      src = n.dataset.n; r = A.dijkstra(nodes, g.edges, src, false); k = 0;
-      const art = 'AEFILMNORSXY'.includes(src) ? 'az' : 'a';
-      $('#heroCap').textContent = `Dijkstra ${art} ${src} pontból — kattints egy másikra is`;
-      paint();
-    };
-    $('#heroSvg').onkeydown = (e) => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-n]')) { e.preventDefault(); $('#heroSvg').onclick(e); } };
-    clearInterval(heroTimer); if (heroIO) heroIO.disconnect();
-    if (reduce) return;
-    // teljesítmény: csak akkor animál, ha látszik és a lap aktív
-    heroIO = new IntersectionObserver((es) => { visible = es[0].isIntersecting; }); heroIO.observe($('#heroSvg'));
-    heroTimer = setInterval(() => { if (!$('#heroSvg')) { clearInterval(heroTimer); heroIO.disconnect(); return; } if (!visible || document.hidden) return; k = (k + 1) % (r.rows.length + 2); if (k < r.rows.length) paint(); }, 1500);
-  }
 
   function pageTopics() {
-    return `<h1 data-scramble>A 6 vizsgafeladat</h1><p class="lede">Mindegyiknél: hogyan kérdezik, milyen módszerrel kell, hogyan kell leírni, és egy megoldó.</p>${examMap()}`;
+    return `<h1 data-scramble>A 6 vizsgafeladat</h1><p class="lede">Mindegyiknél: hogyan kérdezik, milyen módszerrel kell, hogyan kell leírni, és egy megoldó.</p><div class="sheet xs"><ol class="xs-list">${examRows()}</ol></div>`;
   }
 
   function pageTopic(id) {
     const t = topicById(id); if (!t) return pageHome();
     const rel = D.practice.filter((p) => p.t === id).slice(0, 4);
-    return `<header class="topic-head" data-t="${t.id}"><div class="bignum" aria-hidden="true" style="view-transition-name:tn-${t.id}">${t.n}</div><div><h1 data-scramble>${t.title}</h1><div class="meta">${t.n}. vizsgafeladat · ${t.pts} · ${t.short}</div></div></header>
+    return `<header class="topic-head"><div class="bignum" aria-hidden="true" style="view-transition-name:tn-${t.id}">${t.n}.</div><div><h1 data-scramble>${t.title}</h1><div class="meta">${t.n}. vizsgafeladat · ${t.pts} · ${t.short}</div></div></header>
       <h2>Így kérdezik</h2><ul class="asks">${t.asks.map((a) => `<li>${fmt(a)}</li>`).join('')}</ul>
       <h2>Módszer</h2><div class="method">${t.method.map(([h, p]) => `<div class="row"><h3>${h}</h3><p>${fmt(p)}</p></div>`).join('')}</div>
       <h2>Leírás</h2><div class="write"><p style="margin:0">${fmt(t.write)}</p></div>
@@ -212,7 +194,7 @@
       <div class="in">
         <div class="face front">${k ? '<span class="known" title="Tudtad"></span>' : ''}<div class="tag"><span>${top.n}. ${top.title}</span><span>${p.src === 'ZH' ? 'ZH-gyakorló' : 'vizsga-gyakorló'}</span></div><p>${fmt(p.q)}</p>${p.graph ? `<div style="max-width:420px">${drawGraph(p.graph)}</div>` : ''}<p class="hint" style="margin-top:auto">Koppints a megoldásért</p></div>
         <div class="face back"><div class="tag"><span>Megoldás${p.calc ? ' (az oldal számolta)' : ''}</span><span>${top.title}</span></div><p>${fmt(p.a)}</p>${p.note ? `<div class="note">${fmt(p.note)}</div>` : ''}
-          <div class="row"><button class="btn" data-know="1">Tudtam</button><button class="btn ghost" data-know="0">Még gyakorlom</button>${p.solve ? `<button class="btn ghost" data-solve='${esc(JSON.stringify({ topic: p.t, ...p.solve }))}'>Megoldó</button>` : ''}</div></div>
+          <div class="row"><button class="btn" data-know="1">Tudtam</button><button class="btn ghost" data-know="0">Még nem</button>${p.solve ? `<button class="btn ghost" data-solve='${esc(JSON.stringify({ topic: p.t, ...p.solve }))}'>Megoldó</button>` : ''}</div></div>
       </div></div>`;
   }
   function pagePractice(filter) {
@@ -427,7 +409,7 @@
       }).join('')}</ol>`;
       h += `<p>Nincs több javító út, így a folyam maximális. A maximális folyam értéke <span class="result">${r.value}</span></p>`;
       h += `<p>Egy minimális vágás: X = {${r.cut.join(', ')}} (azon pontok, melyekbe s-ből még van javító út). Értéke ${r.cutValue.value} = a max. folyam.</p>`;
-      h += `<div class="player"><button class="btn" data-p="-1" aria-label="Előző lépés">◀</button><span class="pos"></span><button class="btn" data-p="1" aria-label="Következő lépés">▶</button><span class="hint">„folyam/kapacitás” az éleken; kék = aktuális javító út; piros szaggatott = min. vágás kilépő élei</span></div><div class="fsvg"></div>`;
+      h += `<div class="player"><button class="btn" data-p="-1" aria-label="Előző lépés"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><span class="pos"></span><button class="btn" data-p="1" aria-label="Következő lépés"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><span class="hint">„folyam/kapacitás” az éleken; kék = aktuális javító út; piros szaggatott = min. vágás kilépő élei</span></div><div class="fsvg"></div>`;
       h += `<details style="margin-top:10px"><summary>Végső folyamértékek élenként</summary><div class="tbl-wrap"><table class="t"><tr><th>él</th>${r.flow.map((f) => `<td>${f.u}→${f.v}</td>`).join('')}</tr><tr><th>f/c</th>${r.flow.map((f) => `<td${f.f === f.c && f.c ? ' class="hl"' : ''}>${f.f}/${f.c}</td>`).join('')}</tr></table></div></details>`;
       $('#fout', el).innerHTML = h;
       const total = r.steps.length, END = total + 1;
@@ -576,7 +558,7 @@
       if (kr.skipped.length) h += `<p class="hint">Kihagyott élek (kört zárnának): ${kr.skipped.map((e) => `(${e[0]},${e[1]})`).join(', ')}. Egyenlő súlyú élek sorrendje tetszőleges.</p>`;
       h += `<div class="ksvg"></div>`;
       h += `<h3 style="margin-top:18px">Prim-algoritmus (${ps}-ből)</h3><p>A Prim algoritmus abból a gráfból indul ki, amelyik egyedül ${artL(ps)} pontot tartalmazza. ${cap(pr.steps.map((s, i) => `${artN(i)} lépésben hozzáveszi a (${s.from}, ${s.to}) élt [${s.w}] és ${artL(s.to)} pontot`).join(', '))}. Rajzolja fel a kapott minimális súlyú feszítő fát! (Összsúly: ${pr.weight})</p><div class="psvg"></div>`;
-      h += `<h3 style="margin-top:18px">Dijkstra-algoritmus (${ds}-ből)</h3><div class="player"><button class="btn" data-p="-1" aria-label="Előző iteráció">◀</button><span class="pos"></span><button class="btn" data-p="1" aria-label="Következő iteráció">▶</button><span class="hint">sárga = most közelít, sötét = kivéve S-ből, kék = javult érték</span></div><div class="dsvg"></div><div class="tbl-wrap dtbl"></div>`;
+      h += `<h3 style="margin-top:18px">Dijkstra-algoritmus (${ds}-ből)</h3><div class="player"><button class="btn" data-p="-1" aria-label="Előző iteráció"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><span class="pos"></span><button class="btn" data-p="1" aria-label="Következő iteráció"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><span class="hint">sárga = most közelít, sötét = kivéve S-ből, kék = javult érték</span></div><div class="dsvg"></div><div class="tbl-wrap dtbl"></div>`;
       h += `<p>A legrövidebb utak fenyőjében a <span class="result">${dj.tree.map(([a, b]) => `(${a}, ${b})`).join(', ')}</span> élek vannak benne. Rajzolja fel a fenyőt!</p>`;
       $('.out', el).innerHTML = h;
       $('.ksvg', el).innerHTML = drawGraph(g, { tree: new Set(kr.steps.map((e) => g.edges.indexOf(e))) });
@@ -660,10 +642,10 @@
   }
 
   // közös eszközök a többi modulnak (learn.js)
-  window.UI = { heroHTML,
+  window.UI = { heroHTML, icon,
     $, $$, esc, fmt, big, neg, store, reduce, drawGraph, edgeIndex, treeSvg, ttTable, dijkstraTable, euclidTable,
     congText, dioText, powText, rsaText, ffText, pruferDecText, pruferEncText, dnfText, entText, eqText, ttMini, dijText, mstText,
-    confetti: (x, y) => confetti(x, y), scramble: (el) => scramble(el), topicById, cardHTML, mountSolver, rerender: () => render(),
+    scramble: (el) => scramble(el), topicById, cardHTML, mountSolver, rerender: () => render(),
   };
 
   /* ===================== Router ===================== */
@@ -675,7 +657,7 @@
     const go = () => {
       let html, after = null;
       switch (r[0]) {
-        case undefined: html = first && $('#pre') ? null : pageHome(); after = () => { mountHero(); if (window.EXT && window.EXT.homeAfter) window.EXT.homeAfter(); }; break;
+        case undefined: html = first && $('#pre') ? null : pageHome(); after = () => { if (window.EXT && window.EXT.homeAfter) window.EXT.homeAfter(); }; break;
         case 'temak': html = pageTopics(); break;
         case 'tema': html = pageTopic(r[1]); after = () => { const t = topicById(r[1]); if (t) mountSolver($('#solverMount'), t.solver, takePreset(t.solver)); }; break;
         case 'minta': html = pageExam(r[1]); break;
@@ -683,20 +665,19 @@
         case 'megoldo': html = pageSolvers(r[1]); after = () => { const id = $('#solverMount').dataset.id; mountSolver($('#solverMount'), id, takePreset(id)); }; break;
         default: {
           const ext = window.EXT && window.EXT.pages[r[0]];
-          if (ext) { const o = ext(r); html = o.html; after = o.after; } else { html = pageHome(); after = mountHero; }
+          if (ext) { const o = ext(r); html = o.html; after = o.after; } else { html = pageHome(); after = () => window.EXT && window.EXT.homeAfter && window.EXT.homeAfter(); }
         }
       }
       if (html === null) { const pre = $('#pre'); pre.removeAttribute('id'); pre.insertAdjacentHTML('afterend', pageHome(true)); } // első betöltés: az előrenderelt hős marad (nem villan, nem animál újra)
       else main.innerHTML = html;
-      const tAcc = r[0] === 'tema' || r[0] === 'lecke' ? r[1] : (r[0] === 'edzes' && window.Gen && Gen.GEN[r[1]] ? Gen.GEN[r[1]].topic : '');
-      if (tAcc) main.dataset.t = tAcc; else delete main.dataset.t;
       renderNav(r);
       if (after) after();
-      const h1 = $('[data-scramble]', main); if (h1 && !first) scramble(h1);
+      const h1 = $('h1', main); if (h1 && !first && !reduce) h1.classList.add('ink-in');
       document.title = (h1 ? h1.textContent + ' · ' : '') + 'dmatek vizsga';
       if (!first) { window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
       first = false;
     };
+    // Lapváltás: View Transitions (új lap felcsúszik, a feladat sorszáma átúszik a témaoldalra)
     if (document.startViewTransition && !reduce && !first) { const vt = document.startViewTransition(go); [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => p && p.catch(() => {})); } else go();
   }
   let presetSlot = null;
@@ -725,7 +706,7 @@
     if (kn) {
       e.stopPropagation();
       const card = kn.closest('[data-card]'); const all = known();
-      if (kn.dataset.know === '1') { all[card.dataset.card] = 1; confetti(e.clientX, e.clientY); } else delete all[card.dataset.card];
+      if (kn.dataset.know === '1') all[card.dataset.card] = 1; else delete all[card.dataset.card];
       store.set('dm-known', all);
       setTimeout(() => { if (parseRoute()[0] === 'gyakorlas') { const y = scrollY; render(); requestAnimationFrame(() => scrollTo(0, y)); } else card.classList.remove('on'); }, kn.dataset.know === '1' ? 650 : 150);
       return;
@@ -735,39 +716,13 @@
   });
   document.addEventListener('keydown', (e) => { const fl = e.target.closest && e.target.closest('.flip'); if (fl && (e.key === 'Enter' || e.key === ' ') && e.target === fl) { e.preventDefault(); fl.classList.toggle('on'); } });
 
-  /* spotlight */
-  document.addEventListener('pointermove', (e) => { const c = e.target.closest && e.target.closest('.spot'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', e.clientX - r.left + 'px'); c.style.setProperty('--my', e.clientY - r.top + 'px'); }, { passive: true });
-
-  /* text scramble */
-  function scramble(el) {
-    if (reduce || el.textContent.length > 34) return;
-    const target = el.textContent, chars = '∧∨¬→↔≡∑∂01ABCDst';
-    let frame = 0; const total = 18;
-    const q = [...target].map((ch, i) => ({ ch, start: Math.floor(Math.random() * 6), end: 6 + Math.floor(Math.random() * 12) + Math.floor(i / 3) }));
-    const tick = () => {
-      let out = '', done = 0;
-      q.forEach((x) => { if (frame >= x.end || x.ch === ' ') { out += x.ch; done++; } else if (frame >= x.start) out += chars[Math.floor(Math.random() * chars.length)]; else out += x.ch; });
-      el.textContent = out;
-      if (done < q.length && frame < total + 30) { frame++; requestAnimationFrame(tick); } else el.textContent = target;
-    };
-    tick();
-  }
-
-  /* confetti (kis részecske-fizika) */
-  const cv = $('#confetti'), cx = cv.getContext('2d'); let parts = [], raf = 0;
-  function confetti(x, y) {
-    if (reduce) return;
-    cv.width = innerWidth * devicePixelRatio; cv.height = innerHeight * devicePixelRatio; cx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
-    const cols = ['#FFD43B', '#2F57E0', '#1A2238', '#C93A3A'];
-    for (let i = 0; i < 70; i++) { const a = Math.random() * Math.PI * 2, s = 3 + Math.random() * 7; parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 5, r: Math.random() * 6.28, vr: (Math.random() - 0.5) * 0.4, w: 5 + Math.random() * 6, c: cols[i % 4], life: 70 + Math.random() * 30 }); }
-    if (!raf) raf = requestAnimationFrame(step);
-  }
-  function step() {
-    cx.clearRect(0, 0, innerWidth, innerHeight);
-    parts.forEach((p) => { p.vy += 0.28; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life--; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.r); cx.fillStyle = p.c; cx.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); cx.restore(); });
-    parts = parts.filter((p) => p.life > 0 && p.y < innerHeight + 20);
-    raf = parts.length ? requestAnimationFrame(step) : (cx.clearRect(0, 0, innerWidth, innerHeight), 0);
-  }
+  // Fényfolt a lapokon: az egér helyét CSS-változóba írjuk (Hyperplexed spotlight-ötlet, visszafogott kék fénnyel)
+  let spotRaf = 0, spotEv = null;
+  if (matchMedia('(hover: hover) and (pointer: fine)').matches && !reduce) document.addEventListener('pointermove', (e) => {
+    spotEv = e; if (spotRaf) return;
+    spotRaf = requestAnimationFrame(() => { spotRaf = 0; const c = spotEv.target.closest && spotEv.target.closest('.spot'); if (!c) return; const r = c.getBoundingClientRect(); c.style.setProperty('--mx', spotEv.clientX - r.left + 'px'); c.style.setProperty('--my', spotEv.clientY - r.top + 'px'); });
+  }, { passive: true });
+  function scramble() {}
 
   // defer-rel betöltve: a DOMContentLoaded mindkét csomag lefutása után jön (learn.js EXT-je ekkor már kész)
   if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', render); else render();

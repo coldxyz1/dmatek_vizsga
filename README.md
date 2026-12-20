@@ -9,34 +9,31 @@ Diszkrét matematika (SZE, BSc) vizsgafelkészítő oldal: https://coldxyz1.gith
 - **Vizsgaszimulátor**: teljes, 51 pontos dolgozat a mintavizsgák szerkezetében, új számokkal, időzítővel és automatikus pontozással.
 - **Mintavizsga 1–2**, a 6 feladattípus leírása, **megoldók**, **puska** (nyomtatható), **fogalomtár**, **haladás** (ajánlás a leggyengébb témára), kereső (Ctrl+K vagy /), sötét téma.
 
-## Design (v3) – „kiemelő-füzet, maximumon”
-- Minden vizsgatémának saját kiemelőszíne van (sárga, rózsaszín, kék, zöld, narancs, lila); ez fut végig a navigáción, az indexkártyákon, a leckéken, feladatokon és kártyákon.
-- Sötét téma = **UV-mód**: a kiemelők világítanak, mint feketefényben.
-- Kezdőlap: kinetikus címsor kiemelő-húzással, kattintható Dijkstra-gráf (bármelyik pontból újraindul), képletszalag, bento-rács (folytatás körgyűrűvel, edzőterem-ízelítő, kártyák, szimulátor), indexkártyák haladássávval, cetlik.
-- A téma sorszáma View Transitionnel átúszik a témaoldalra; a h2-k alá görgetésre húzódik a kiemelő; a leckéknél olvasási sáv – mindkettő CSS scroll-driven animáció (nem a fő szálon fut).
-- Neobrutál gombok (vastag körvonal, kemény árnyék, lenyomás), kiemelőhegy-kurzor.
+## Design (v4) – „a vizsgalap”
+- A valódi vizsgalap világa (LaTeX, Times + Computer Modern, „(8 pont)” minden feladat után): nyomtatott lap = fekete, a te válaszaid = kék toll, javítás = piros.
+- Az [anti-ui-slop](https://github.com/uizze/uizze/tree/main/skills/anti-ui-slop) skill szerint: design-szerződés, egy kiemelőszín (kék tinta), egy hideg szürke család, sugarak 4 px (vezérlők) / 8 px (felületek), Lucide ikonok, STIX Two Text + rendszer-Helvetica, valódi állapotok (betöltés, üres, hiba, siker), `count-finish.mjs` ellenőrzés.
+- Kezdőlap: a 6 vizsgafeladat a pontszámokkal és a saját állapotoddal, mellette élő, azonnal ellenőrizhető gyakorlófeladat és a folytatás.
+- Mozgás: tintás betöltőképernyő, lapváltás View Transitionnel (a feladat sorszáma átúszik a témaoldalra), a címsor „megíródik”, a h2 alá görgetésre kék tintavonal rajzolódik, helyes válasznál pipa rajzolódik, hibánál a mező megremeg, kör alakú témaváltás, fényfolt a lapokon, feltöltődő sávok, felpörgő számlálók. Csökkentett mozgásnál minden kikapcsol.
 
 ## Teljesítmény
 Lighthouse (mobil, 5 futás mediánja, ugyanazon a gzip-es szerveren, váltakozva futtatva):
 
-| | pontszám | FCP | LCP | TBT | CLS | Speed Index | méret |
-|---|---|---|---|---|---|---|---|
-| v2 | 99 | 1549 ms | 1663 ms | 1 ms | 0.015 | 2005 ms | 240 KB |
-| v3 | 100 | 1423 ms | 1439 ms | 2 ms | 0.005 | 1851 ms | 236 KB |
+| | pontszám | FCP | LCP | TBT | CLS | méret |
+|---|---|---|---|---|---|---|
+| v2 | 99 | 1549 ms | 1663 ms | 1 ms | 0.015 | 240 KB |
+| v3 | 100 | 1454 ms | 1492 ms | 14 ms | 0.005 | 236 KB |
+| v4 | 100 | 1413 ms | 1561 ms* | 6 ms | 0.006 | 174 KB |
 
-Mért (throttling nélküli) LCP: v2-ben a JS-renderelés után jött, v3-ban egybeesik az első festéssel.
+\* Az LCP futásonként 1465–1748 ms (két mérési sorozat mediánja 1488 és 1561 ms) – a v3-mal azonos sávban.
 
 Hogyan:
-- a kezdőlap hős-szövege előre ki van renderelve az `index.html`-ben, így az LCP nem vár a JS-re (a JS az első betöltéskor csak mellé rakja a többit, nem cseréli le);
-- a JS két minifikált csomag (`build.sh` → `core.min.js` + `app.min.js`, 2 kérés 8 helyett, két rövid fő szálas feladat), a CSS minifikált;
-- csak transform/opacity animációk; a címsor szavanként animál (betűnként kétszer annyi stílusszámítás volt), és csak a betöltőképernyő után indul;
-- a kockás háttér fix pszeudo-elemen (`background-attachment:fixed` helyett, ami minden görgetésnél újrafest);
-- a kurzor rAF-ciklusa nyugalomban leáll; a hős-animáció csak látható, aktív lapon fut (IntersectionObserver + `document.hidden`);
-- `content-visibility:auto` a hajtás alatti részeken és a hosszú listákon.
+- a kezdőlap felső része és az első gyakorlófeladat (rögzített seed) előre ki van renderelve az `index.html`-ben, így az LCP nem vár a JS-re;
+- méretre hangolt tartalék betűk (`size-adjust`, fonttools-szal mérve), így a betűcsere nem tördeli át a lapot (CLS);
+- egyetlen webes betűcsalád (STIX Two Text), a kezelőfelület rendszerbetűvel – 62 KB-tal kisebb lap;
+- a JS két minifikált csomag (`build.sh` → `core.min.js` + `app.min.js`), a CSS minifikált;
+- csak transform/opacity/clip-path/stroke animációk; `content-visibility:auto` a hosszú listákon.
 
-Kipróbált, de elvetett: saját tárhelyű, szűkített betűk (kevesebb bájt, de rosszabb FCP), `defer` szkriptek (FCP jobb, TBT rosszabb).
-
-Forrásfájlok szerkesztése után: `./build.sh`.
+Forrásfájlok szerkesztése után: `./build.sh`, majd az előrenderelés frissítése: `node prerender.js "$PWD"` (hős) és `python3 prerender_prob.py "$PWD" http://localhost:8000/` (első feladat, helyi szerverrel).
 
 ## Ellenőrzés
 - A generátorokat Node-ban teszteltük: 25 típus × 300 seed = 7500 feladat, a saját válaszát mind elfogadja, a hibásat elutasítja; a számjegyes, anagramma- és szétosztásos feladatokat nyers erővel (teljes leszámlálással) is ellenőriztük.
@@ -48,7 +45,7 @@ Forrásfájlok szerkesztése után: `./build.sh`.
 - Algoritmus-vizualizáció: tippelj előbb, aztán nézd meg a lépést (VisuAlgo e-lecture; predict-then-reveal).
 - Vegyes (interleaved) gyakorlás: Rohrer et al. (2014, 2019) – jobb késleltetett teszteredmények.
 - Leitner-rendszer (Sebastian Leitner, 1972) a kártyákhoz.
-- Design v3: 2026-os trendek (neobrutalizmus, kinetikus tipográfia, bento-rács); CSS scroll-driven animációk (developer.chrome.com – Scroll-driven animations, Bramus videósorozat; Kevin Powell – CSS-only scroll animations); `view-transition-name` morf (MDN, Chrome for Developers); `content-visibility` (web.dev); fix háttér görgetési költsége (web.dev – rendering performance).
-- Animációk: View Transitions (Kevin Powell), text scramble (Justin Windle CodePen), spotlight kártyák (Hyperplexed), SVG vonalrajzolás stroke-dasharray-jel (Jake Archibald / CSS-Tricks), swipe kártyák pointer eventekkel (Christian Heilmann; Frontend Masters – pointer events).
+- Design v4: UIZZE anti-ui-slop skill (design-szerződés, finish gate); CSS scroll-driven animációk (developer.chrome.com – Scroll-driven animations, Bramus videósorozat; Kevin Powell – CSS-only scroll animations); `view-transition-name` morf (MDN, Chrome for Developers); `content-visibility` (web.dev); fix háttér görgetési költsége (web.dev – rendering performance).
+- Animációk: View Transitions és témaváltás (Kevin Powell – View transitions crash course, Easy theme transitions), spotlight (Hyperplexed), SVG vonalrajzolás stroke-dashoffset-tel (Jake Archibald – Animated line drawing in SVG; CSS-Tricks), swipe kártyák pointer eventekkel (Christian Heilmann; Frontend Masters – pointer events).
 
 Forrás: a SzE-learning Diszkrét matematika kurzus anyagai.
