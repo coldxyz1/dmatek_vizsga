@@ -1,5 +1,5 @@
 /* hálózat-először service worker: mindig a friss verziót kéri, offline a gyorsítótárból szolgál ki */
-const C = 'dmatek-v3';
+const C = 'dmatek-v3b';
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(C).then((c) => c.addAll(['./', 'index.html', 'style.min.css', 'core.min.js', 'app.min.js', 'icon.svg']))); });
 self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', (e) => {

@@ -769,20 +769,6 @@
     raf = parts.length ? requestAnimationFrame(step) : (cx.clearRect(0, 0, innerWidth, innerHeight), 0);
   }
 
-  /* egyéni kurzor: pont + lerp gyűrű */
-  if (matchMedia('(pointer: fine)').matches && !reduce) {
-    document.documentElement.classList.add('cur');
-    const dot = $('.cursor-dot'), ring = $('.cursor-ring');
-    let mx = -100, my = -100, rx = -100, ry = -100;
-    addEventListener('pointermove', (e) => { mx = e.clientX; my = e.clientY; dot.style.transform = `translate3d(${mx}px,${my}px,0)`; const h = e.target.closest && e.target.closest('a,button,select,input,.flip,[role=button]'); ring.classList.toggle('hov', !!h); }, { passive: true });
-    addEventListener('pointerdown', () => ring.classList.add('down')); addEventListener('pointerup', () => ring.classList.remove('down'));
-    document.addEventListener('mouseleave', () => { mx = my = -100; });
-    // teljesítmény: a rAF-ciklus csak mozgás közben fut, nyugalomban leáll
-    let running = false;
-    const loop = () => { rx += (mx - rx) * 0.2; ry += (my - ry) * 0.2; ring.style.transform = `translate3d(${rx}px,${ry}px,0)`; if (Math.abs(mx - rx) + Math.abs(my - ry) > 0.3) requestAnimationFrame(loop); else running = false; };
-    addEventListener('pointermove', () => { if (!running) { running = true; requestAnimationFrame(loop); } }, { passive: true });
-  }
-
   // defer-rel betöltve: a DOMContentLoaded mindkét csomag lefutása után jön (learn.js EXT-je ekkor már kész)
   if (document.readyState !== 'complete') document.addEventListener('DOMContentLoaded', render); else render();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

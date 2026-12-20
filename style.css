@@ -207,12 +207,6 @@ a.chip{text-decoration:none;color:var(--ink);display:inline-block}
 @keyframes vt-in{from{opacity:0;transform:translateY(10px)}}
 
 /* --- custom cursor (finom mutató) --- */
-.cursor-dot,.cursor-ring{position:fixed;left:0;top:0;pointer-events:none;z-index:90;opacity:0;transform:translate3d(-100px,-100px,0)}
-.cursor-dot{width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--ink)}
-.cursor-ring{width:34px;height:34px;margin:-17px 0 0 -17px;border-radius:50%;border:2px solid var(--ink);transition:width .18s,height .18s,margin .18s,background .18s,border-color .18s}
-.cursor-ring.hov{width:54px;height:54px;margin:-27px 0 0 -27px;background:rgba(255,212,59,.35);border-color:var(--ink)}
-.cursor-ring.down{width:24px;height:24px;margin:-12px 0 0 -12px}
-@media (pointer:fine){html.cur .cursor-dot,html.cur .cursor-ring{opacity:1}}
 
 /* --- responsive --- */
 @media (max-width:980px){
@@ -449,7 +443,7 @@ table.euk input{width:70px;border:1.5px solid var(--line);border-radius:4px;padd
   .simbar{top:0;flex-wrap:wrap;gap:8px}
 }
 @media print{
-  .rail,.tabbar,.cursor-dot,.cursor-ring,#confetti,.puska-head .btn,.lede{display:none!important}
+  .rail,.tabbar,#confetti,.puska-head .btn,.lede{display:none!important}
   .shell{display:block} main{padding:0;max-width:none}
   body{background:#fff;color:#000;font-size:12px}
   .puska{grid-template-columns:1fr 1fr;gap:8px}
@@ -645,10 +639,6 @@ html.deep #pre{display:none}
 }
 @keyframes readgrow{to{transform:scaleX(1)}}
 
-/* kurzor: kiemelő-hegy (pont + ferde filchegy) */
-.cursor-ring{width:30px;height:13px;margin:-6px 0 0 -15px;border:2px solid var(--ink);border-radius:3px;background:color-mix(in srgb,var(--tc,var(--t1)) 70%,transparent);rotate:-28deg}
-.cursor-ring.hov{width:44px;height:18px;margin:-9px 0 0 -22px;background:color-mix(in srgb,var(--t1) 80%,transparent)}
-.cursor-ring.down{width:24px;height:10px;margin:-5px 0 0 -12px}
 
 /* view transition: a téma sorszáma átúszik */
 ::view-transition-group(*){animation-duration:.42s;animation-timing-function:cubic-bezier(.2,.85,.25,1)}
