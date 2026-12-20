@@ -511,6 +511,7 @@
       <div class="cardstart"><p><b>${due.length}</b> kártya esedékes most${due.length > 20 ? ' (egy körben legfeljebb 20)' : ''}.</p>${due.length ? '<button class="btn primary" data-start>Ismétlés indítása</button>' : `<p>Most nincs esedékes kártya. ${nextDueText()}</p>`} <a class="btn ghost" href="#/gyakorlas">Összes feladat böngészése</a></div>
       <div id="session"></div>`, after: () => { const b = $('[data-start]'); if (b) b.onclick = () => runSession(deck); } };
   }
+  let sessionKeys = null;
   function runSession(deck) {
     const s = lt();
     const due = dueCards(deck).sort((a, b) => (s[a.id] ? s[a.id][0] : 0) - (s[b.id] ? s[b.id][0] : 0));
@@ -519,14 +520,16 @@
     let i = 0, good = 0, again = new Set();
     const host = $('#session'); $('.cardstart').hidden = true;
     const draw = () => {
-      if (i >= queue.length) { host.innerHTML = `<div class="sessend"><h2>Kör vége</h2><p>${good} kártyát tudtál, összesen ${queue.length} megjelenés volt.</p><a class="btn primary" href="#/kartyak/${deck}">Vissza a dobozokhoz</a></div>`; window.UI.rerender && renderNavBadge(); return; }
+      if (i >= queue.length) { host.innerHTML = `<div class="sessend"><h2>Kör vége</h2><p>Elsőre tudtad: <b>${good} / ${queue.length - again.size}</b> kártya.${again.size ? ` Újra előkerült: ${again.size} kártya.` : ''}</p><a class="btn primary" href="#/kartyak/${deck}">Vissza a dobozokhoz</a></div>`; window.UI.rerender && renderNavBadge(); return; }
       const c = queue[i], t = topic(c.topic);
       host.innerHTML = `<div class="swipe-wrap" data-t="${c.topic}"><div class="spos mono">${i + 1} / ${queue.length}</div>
         <div class="swipe" tabindex="0" role="button" aria-label="Kártya, koppints a megfordításhoz"><div class="sw-in"><div class="sw-face sw-front"><span class="sw-tag">${t.n}. ${t.title} · ${c.deck === 'fogalom' ? 'fogalom' : 'feladat'}</span><div class="sw-text">${f(c.front)}</div>${c.graph ? `<div class="gbox">${U().drawGraph(c.graph)}</div>` : ''}<span class="hint sw-tap">Koppints a válaszért</span></div><div class="sw-face sw-back"><span class="sw-tag">Válasz</span><div class="sw-text">${f(c.back)}</div>${c.note ? `<div class="note">${f(c.note)}</div>` : ''}</div></div><span class="sw-stamp yes">TUDTAM</span><span class="sw-stamp no">MÉG NEM</span></div>
         <div class="sw-btns"><button class="btn" data-r="0">Még nem</button><button class="btn primary" data-r="1">Tudtam</button></div><p class="hint sw-keys">Billentyűk: szóköz = fordítás, ← = még nem, → = tudtam</p></div>`;
       const card = $('.swipe', host);
+      let decided = false; // gyors dupla koppintás / billentyűismétlés ne léptessen kétszer
       const decide = (ok) => {
-        rate(c.id, ok); if (ok) good++; else if (!again.has(c.id)) { again.add(c.id); queue.push(c); }
+        if (decided) return; decided = true;
+        rate(c.id, ok); if (ok && !again.has(c.id)) good++; else if (!ok && !again.has(c.id)) { again.add(c.id); queue.push(c); }
         card.style.transition = 'transform .35s ease, opacity .35s'; card.style.transform = `translateX(${ok ? 140 : -140}%) rotate(${ok ? 18 : -18}deg)`; card.style.opacity = '0';
         setTimeout(() => { i++; draw(); }, 280);
       };
@@ -541,7 +544,8 @@
       card.focus({ preventScroll: true });
     };
     const kh = (e) => { if (!$('#session') || !$('.swipe')) { removeEventListener('keydown', kh); return; } if (e.target.tagName === 'INPUT') return; if (e.key === 'ArrowRight') $('[data-r="1"]').click(); if (e.key === 'ArrowLeft') $('[data-r="0"]').click(); };
-    addEventListener('keydown', kh);
+    if (sessionKeys) removeEventListener('keydown', sessionKeys);
+    sessionKeys = kh; addEventListener('keydown', kh);
     draw();
   }
   function renderNavBadge() { /* a menü legközelebbi kirajzolásakor frissül */ }
@@ -565,6 +569,14 @@
   let clock = null;
   function mountSim() {
     const ctrls = sim.exam.map((t, k) => t.items.map((p, j) => renderProblem($(`#si${k}_${j}`), p, { exam: true })));
+    // a beírt válaszok megmaradnak, ha közben elnavigálsz (sim.ans: hostId → mezőértékek + lenyomott gombok)
+    sim.ans = sim.ans || {};
+    const snap = (host) => { sim.ans[host.id] = { v: $$('input', host).map((i) => i.value), p: $$('button[aria-pressed]', host).map((b) => b.getAttribute('aria-pressed')) }; };
+    $$('.simitem').forEach((host) => {
+      const a = sim.ans[host.id];
+      if (a) { $$('input', host).forEach((i, n) => { if (a.v[n] != null) i.value = a.v[n]; }); $$('button[aria-pressed]', host).forEach((b, n) => { if (a.p[n] != null) b.setAttribute('aria-pressed', a.p[n]); }); }
+      host.addEventListener('input', () => snap(host)); host.addEventListener('click', () => setTimeout(() => snap(host), 0));
+    });
     clearInterval(clock);
     const tickC = () => {
       const el = $('#simClock'); if (!el) { clearInterval(clock); return; }
@@ -607,9 +619,9 @@
     const sc = D.topics.map((t) => ({ t, ...topicScore(t.id) })), weak = sc.slice().sort((x, y) => x.score - y.score)[0];
     const nl = (L[weak.t.id] || []).find((l) => !isDone(weak.t.id, l.id));
     const hist = load().ex || [];
-    return { html: `<h1 data-scramble>Haladás</h1><p class="lede">${streak() ? `${streak()} napos sorozat — ` : ''}a pontszám a leckékből, az edzőtermi pontosságból és a megerősödött kártyákból áll össze.</p>
+    return { html: `<h1 data-scramble>Haladás</h1><p class="lede">${streak() ? `${streak()} napos sorozat — a` : 'A'} pontszám a leckékből, az edzőtermi pontosságból és a megerősödött kártyákból áll össze.</p>
       <div class="recommend card"><h3>Mit gyakorolj most?</h3><p>A leggyengébb terület most: <b>${weak.t.n}. ${weak.t.title}</b>.</p><p>${nl ? `<a class="btn primary" href="#/lecke/${weak.t.id}/${nl.id}">Lecke: ${esc(nl.title)}</a> ` : ''}<a class="btn" href="#/edzes/${Object.values(Gen.GEN).find((g) => g.topic === weak.t.id).id}">Edzés ebből</a></p></div>
-      <div class="ptable">${sc.map((x) => `<a class="prow spot" data-t="${x.t.id}" href="#/tema/${x.t.id}"><span class="pn">${x.t.n}</span><span class="pt">${x.t.title}</span><span class="pbar"><i style="width:${Math.round(x.score * 100)}%"></i></span><span class="pd small muted">lecke ${x.ld}/${x.lt} · edzés ${x.c}/${x.a} · kártya ${x.strong}/${x.cards}</span></a>`).join('')}</div>
+      <div class="ptable">${sc.map((x) => `<a class="prow spot" data-t="${x.t.id}" href="#/tema/${x.t.id}"><span class="pn">${x.t.n}.</span><span class="pt">${x.t.title}</span><span class="pbar"><i style="width:${Math.round(x.score * 100)}%"></i></span><span class="pd small muted">lecke ${x.ld}/${x.lt} · edzés ${x.c}/${x.a} · kártya ${x.strong}/${x.cards}</span></a>`).join('')}</div>
       <h2>Vizsgaszimulátor</h2>${hist.length ? `<div class="spark">${hist.slice(-12).map((h) => `<span title="${h[1]}/${h[2]}" style="height:${Math.max(6, (100 * h[1]) / h[2])}%"></span>`).join('')}</div><p class="muted small">Utolsó ${Math.min(12, hist.length)} dolgozat (%).</p>` : '<p class="muted">Még nem írtál próbadolgozatot. <a href="#/szimulacio">Indíts egyet!</a></p>'}
       <p class="footer"><button class="linkbtn" data-reset>Haladás törlése ezen az eszközön</button></p>`,
       after: () => { $('[data-reset]').onclick = () => { if (confirm('Minden haladás (leckék, edzés, kártyák, dolgozatok) törlődik ezen az eszközön. Biztos?')) { save({}); window.UI.rerender(); } }; } };
@@ -645,8 +657,7 @@
     });
   }
   const HOME_GEN = ['komb-lotto', 'szam-pow', 'szam-kong', 'graf-fokszam', 'logika-ekv', 'folyam-vagas', 'komb-anagramma', 'graf-kn'];
-  function homeAfter() {
-    const prob = $('#homeProb'); if (!prob) return;
+  function fillStatuses() {
     $$('[data-st]').forEach((el) => {
       const s = topicScore(el.dataset.st), parts = [];
       if (s.ld) parts.push(`${s.ld}/${s.lt} lecke`);
@@ -654,6 +665,10 @@
       el.textContent = parts.length ? parts.join(' · ') : 'még nem kezdted';
       el.classList.toggle('none', !parts.length);
     });
+  }
+  function homeAfter() {
+    const prob = $('#homeProb'); if (!prob) return;
+    fillStatuses();
     const ids = HOME_GEN.filter((id) => Gen.GEN[id]);
     const fresh = (pre) => { const host = $('#homeProb'); if (host) renderProblem(host, pre ? Gen.make(PRE_ID, PRE_SEED) : Gen.make(ids[Math.floor(Math.random() * ids.length)]), { next: () => fresh(false), onResult: () => { try { localStorage.setItem('dm-pre', '1'); } catch (e) { /* */ } } }); };
     // Az első feladat az index.html-ben előre ki van renderelve (azonos seed) – így az LCP nem vár a JS-re.
@@ -699,16 +714,19 @@
         if (e.key === 'ArrowDown') { e.preventDefault(); sel = Math.min(res.length - 1, sel + 1); draw(); }
         if (e.key === 'ArrowUp') { e.preventDefault(); sel = Math.max(0, sel - 1); draw(); }
         if (e.key === 'Enter' && res[sel]) { location.hash = res[sel].h; dlg.close(); }
+        if (e.key === 'Escape') { e.preventDefault(); dlg.close(); }
       };
       ul.onclick = (e) => { if (e.target.closest('a')) dlg.close(); };
       dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+      // bezáráskor a fókusz ne maradjon a rejtett mezőben (Safari), különben a „/” nem nyitná újra
+      dlg.addEventListener('close', () => { const ae = document.activeElement; if (ae && dlg.contains(ae)) ae.blur(); });
       draw();
     }
     $('input', dlg).value = ''; $('input', dlg).dispatchEvent(new Event('input'));
     dlg.showModal(); $('input', dlg).focus();
   }
   addEventListener('keydown', (e) => {
-    const typing = /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
+    const ae = document.activeElement, typing = /INPUT|TEXTAREA|SELECT/.test(ae.tagName) && !ae.closest('dialog:not([open])');
     if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !typing)) { e.preventDefault(); openSearch(); }
   });
   document.addEventListener('click', (e) => {
@@ -721,7 +739,7 @@
   // Témaváltás: kör alakú feltárás a gombtól (View Transitions — Kevin Powell, „Easy theme transitions”)
   function toggleTheme(ev) {
     const d = document.documentElement, cur = d.dataset.theme === 'dark' ? 'light' : 'dark';
-    const apply = () => { d.dataset.theme = cur; try { localStorage.setItem('dm-theme', cur); } catch (e) { /* */ } };
+    const apply = () => { d.dataset.theme = cur; try { localStorage.setItem('dm-theme', cur); } catch (e) { /* */ } $$('meta[name="theme-color"]').forEach((m) => { m.content = cur === 'dark' ? '#111318' : '#EDEFF2'; }); };
     const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (!document.startViewTransition || reduce || !ev) { apply(); return; }
     d.style.setProperty('--tx', (ev.clientX || innerWidth / 2) + 'px'); d.style.setProperty('--ty', (ev.clientY || 40) + 'px');
@@ -733,6 +751,6 @@
 
   window.EXT = {
     pages: { tanulas: pageLessons, lecke: pageLesson, edzes: pageDrills, kartyak: pageCards, szimulacio: pageSim, haladas: pageProgress, puska: pagePuska, fogalmak: pageGloss },
-    homeAfter, dueCount, renderProblem, topicScore,
+    homeAfter, fillStatuses, dueCount, renderProblem, topicScore,
   };
 })();

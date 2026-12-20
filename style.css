@@ -138,7 +138,8 @@ input.ok{border-color:var(--green)!important;background:var(--green-soft)!import
 .xs-st.none{color:var(--ink-2)}
 .xs-p{font-size:16px;color:var(--ink-2);white-space:nowrap}
 .xs-foot{font:13px/1.5 var(--sans);color:var(--ink-2);margin:14px 0 0}
-.home-side{display:grid;gap:24px}
+.home-side{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;min-width:0}
+.pr,.pr-body,.pr .prob{min-width:0}
 .pr{padding:20px 22px}
 .pr-head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
 .pr-head h2,.nx h2{margin:0;font-size:22px}
@@ -304,6 +305,7 @@ table.t td.l{text-align:left}
 .check.ok{border-color:var(--green)} .check.ok .qmark{background:var(--green);color:var(--sheet)}
 .check.bad{border-color:var(--red)}
 .check .cq{margin:2px 0 10px}
+.check>div,.ex,.widget,.calcbody,.lmain>*{min-width:0}
 .cin{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .cin input{flex:1 1 200px;max-width:360px}
 .cfb p{margin:8px 0 0}
@@ -495,6 +497,9 @@ table.euk input{width:70px;padding:4px 6px;text-align:center}
   .sw-face{min-height:260px}
   .simbar{flex-wrap:wrap;gap:8px}
   .gsvg .w{font-size:18px;stroke-width:6px}.gsvg .n text{font-size:17px}.gsvg .dl{font-size:15px}
+  /* nagy gráfok telefonon: ne zsugorodjanak olvashatatlanra, inkább görgethetők oldalra */
+  svg.gsvg{min-width:min(calc(var(--gw,0px) * .78),620px)}
+  :has(> svg.gsvg){overflow-x:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
   .lmain h1{font-size:27px}
 }
 @media (pointer:coarse){.sw-keys{display:none}}
@@ -502,7 +507,8 @@ table.euk input{width:70px;padding:4px 6px;text-align:center}
   *,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important}
 }
 @media print{
-  .rail,.tabbar,.puska-head .btn,.lede{display:none!important}
+  :root,[data-theme="dark"]{--desk:#fff;--sheet:#fff;--sheet-2:#f3f3f3;--ink:#000;--ink-2:#333;--rule:#bbb;--rule-2:#ddd;--blue:#000;--blue-soft:#eee;color-scheme:light}
+  .rail,.tabbar,.puska-head .btn,.lede,#boot{display:none!important}
   .shell{display:block} main{padding:0;max-width:none}
   body{background:#fff;color:#000;font-size:12px}
   .puska{grid-template-columns:1fr 1fr;gap:8px}

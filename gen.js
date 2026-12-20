@@ -8,7 +8,7 @@
   const B = (x) => BigInt(x);
   const P = (n, k) => A.perm(n, k);
   const C = (n, k) => A.binom(n, k);
-  const art = (x) => ('AEFILMNORSXYÁÉÍÓÖŐÚÜŰ15'.includes(String(x)[0].toUpperCase()) ? 'az ' : 'a ') + x;
+  const art = (x) => HU.a(x) + ' ' + x;
   const big = (n) => n.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f');
 
   /* ---- válaszellenőrzők ---- */
@@ -118,7 +118,7 @@
     const allowedLast = cond === 'paros' ? D.filter((d) => d % 2 === 0) : cond === 'otos' ? D.filter((d) => d % 5 === 0) : D;
     let ans, sol;
     const condTxt = { none: '', paros: ' páros', otos: ' öttel osztható', tart: '' }[cond];
-    const q = `A ${D.join(', ')} számjegyekből hány${condTxt} valódi ${n}-jegyű szám készíthető${cond === 'tart' ? `, melyben szerepel a ${tartD}-${tartD === 1 ? 'es' : 'as'} számjegy` : ''}, ha ${rep ? 'egy számjegy többször is szerepelhet' : 'minden számjegy legfeljebb egyszer szerepelhet'}?`;
+    const q = `A ${D.join(', ')} számjegyekből hány${condTxt} valódi ${n}-jegyű szám készíthető${cond === 'tart' ? `, melyben szerepel ${HU.a(tartD)} ${tartD}-${HU.s(tartD, 'as')} számjegy` : ''}, ha ${rep ? 'egy számjegy többször is szerepelhet' : 'minden számjegy legfeljebb egyszer szerepelhet'}?`;
     if (rep) {
       if (cond === 'tart') {
         const all = B(D.length - z) * B(D.length) ** B(n - 1), wo = B(D.length - 1 - z) * B(D.length - 1) ** B(n - 1);
@@ -162,15 +162,16 @@
     const v = r.pick(['paros', 'van', 'tartomany', 'talalat']);
     const even = Math.floor(N / 2), odd = N - even;
     let q, ans, sol;
-    if (v === 'paros') { const j = r.int(1, k - 1); ans = C(even, j) * C(odd, k - j); q = `A ${name} számot húznak. Hány olyan eredmény van, melyben pontosan ${j} páros szám van?`; sol = `${even} páros számból ${j}-t, ${odd} páratlanból ${k - j}-t: C(${even},${j})·C(${odd},${k - j}) = <b>${big(ans)}</b>`; }
+    if (v === 'paros') { const j = r.int(1, k - 1); ans = C(even, j) * C(odd, k - j); q = `A ${name} számot húznak. Hány olyan eredmény van, melyben pontosan ${j} páros szám van?`; sol = `${even} páros számból ${HU.w(j, 't')}, ${odd} páratlanból ${HU.w(k - j, 't')}: C(${even},${j})·C(${odd},${k - j}) = <b>${big(ans)}</b>`; }
     else if (v === 'van') { ans = C(N, k) - C(odd, k); q = `A ${name} számot húznak. Hány olyan eredmény van, melyben van páros szám?`; sol = `Komplementer: összes − nincs páros: C(${N},${k}) − C(${odd},${k}) = <b>${big(ans)}</b>`; }
-    else if (v === 'talalat') { const t = r.int(1, k - 1); ans = C(k, t) * C(N - k, k - t); q = `A ${name} számot húznak. Egy szelvényt kitöltve hány esetben lesz pontosan ${t} találatunk?`; sol = `Az általunk megjelölt ${k} számból ${t}-t, a többi ${N - k}-ből ${k - t}-t húznak ki: C(${k},${t})·C(${N - k},${k - t}) = <b>${big(ans)}</b>`; }
+    else if (v === 'talalat') { const t = r.int(1, k - 1); ans = C(k, t) * C(N - k, k - t); q = `A ${name} számot húznak. Egy szelvényt kitöltve hány esetben lesz pontosan ${t} találatunk?`; sol = `Az általunk megjelölt ${k} számból ${HU.w(t, 't')}, a többi ${HU.w(N - k, 'bol')} ${HU.w(k - t, 't')} húznak ki: C(${k},${t})·C(${N - k},${k - t}) = <b>${big(ans)}</b>`; }
     else {
-      const X = r.pick([10, 15, 20, 25, 30]), Y = r.pick([N - 40, N - 30, N - 20].filter((y) => y > X + 5)), a = r.int(1, 2), b = r.int(1, 2);
+      // X-et csak olyan értékek közül választjuk, amelyekhez van érvényes Y (hatoslottónál a nagy X-ekhez nem lenne)
+      const X = r.pick([10, 15, 20, 25, 30].filter((x) => [N - 40, N - 30, N - 20].some((y) => y > x + 5))), Y = r.pick([N - 40, N - 30, N - 20].filter((y) => y > X + 5)), a = r.int(1, 2), b = r.int(1, 2);
       const lo = X - 1, hi = N - Y, mid = N - lo - hi, rest = k - a - b;
       ans = C(lo, a) * C(hi, b) * C(mid, rest);
-      q = `A ${name} számot húznak. Hány olyan eredmény van, melyben pontosan ${a} db ${X}-nél kisebb és pontosan ${b} db ${Y}-nél nagyobb szám van?`;
-      sol = `Az 1–${X - 1} közti ${lo} számból ${a}-t, a ${Y + 1}–${N} közti ${hi} számból ${b}-t, a ${X}–${Y} közti ${mid} számból a maradék ${rest}-t:<br>C(${lo},${a})·C(${hi},${b})·C(${mid},${rest}) = <b>${big(ans)}</b> — szorozni kell, nem összeadni!`;
+      q = `A ${name} számot húznak. Hány olyan eredmény van, melyben pontosan ${a} db ${HU.w(X, 'nal')} kisebb és pontosan ${b} db ${HU.w(Y, 'nal')} nagyobb szám van?`;
+      sol = `Az 1–${X - 1} közti ${lo} számból ${HU.w(a, 't')}, ${HU.a(Y + 1)} ${Y + 1}–${N} közti ${hi} számból ${HU.w(b, 't')}, ${HU.a(X)} ${X}–${Y} közti ${mid} számból a maradék ${HU.w(rest, 't')}:<br>C(${lo},${a})·C(${hi},${b})·C(${mid},${rest}) = <b>${big(ans)}</b> — szorozni kell, nem összeadni!`;
     }
     return { q, parts: [exprPart('Eredmény (szám vagy kifejezés, pl. C(90,5)-C(45,5))', ans)], sol: () => sol, hints: ['Kiválasztásnál (sorrend nem számít) C(n,k) kell.', 'Ha több csoportból választasz, a lehetőségeket összeszorzod.'] };
   });
@@ -240,7 +241,7 @@
     const solvable = d === 1 || r() < 0.65;
     const c = solvable ? d * r.int(-20, 80) || d * 7 : d * r.int(1, 60) + r.int(1, d - 1);
     return {
-      q: `Van-e egész megoldása a ${a}x + ${b}y = ${c} egyenletnek? Ha van, adjon meg egyet! (Ha nincs, írja: nincs.)`,
+      q: `Van-e egész megoldása ${HU.a(a)} ${a}x + ${b}y = ${c} egyenletnek? Ha van, adjon meg egyet! (Ha nincs, írja: nincs.)`,
       parts: [{ label: 'x, y (vesszővel)', type: 'pairNone', show: solvable ? (() => { const s = A.diophantine(a, b, c); return `pl. x = ${s.x}, y = ${s.y}`; })() : 'nincs', validate: (raw) => { if (isNone(raw)) return { ok: !solvable }; const m = String(raw).replace(/−/g, '-').match(/-?\d+/g); if (!m || m.length !== 2) throw new Error('Két egész számot írj, pl. 12, -5'); const [x, y] = m.map(Number); return { ok: a * x + b * y === c }; } }],
       sol: (U) => U.dioText(a, b, c), hints: [`Megoldás pontosan akkor van, ha lnko(${a}, ${b}) | ${c}.`, 'A módosított Euklidesz x, y értékét szorozd c/lnko-val.'],
     };
@@ -259,9 +260,9 @@
     let e; do { e = r.int(3, 70); } while (A.gcd(e, phi) !== 1);
     const R = A.rsa(p, q, e), M = r.int(2, Math.min(R.N - 1, 99)), Cc = A.modPow(M, e, R.N).result;
     return {
-      q: `Egy RSA-kódban p = ${p}, q = ${q}, e = ${e}.<br>a) Mi a titkos kulcs (N; d)?<br>b) Mi lesz az ${M} üzenet nyilvános kulccsal kódolt alakja?`,
+      q: `Egy RSA-kódban p = ${p}, q = ${q}, e = ${e}.<br>a) Mi a titkos kulcs (N; d)?<br>b) Mi lesz ${HU.a(M)} ${M} üzenet nyilvános kulccsal kódolt alakja?`,
       parts: [intPart('a) d =', R.d), intPart('b) kódolt üzenet', Cc)],
-      sol: (U) => U.rsaText(p, q, e, M, 'e'), hints: [`N = ${p}·${q}, (p−1)(q−1) = ${phi}.`, `d: ${e}·d ≡ 1 mod (${phi}), 1 ≤ d < ${phi}. Negatív eredményhez add hozzá ${phi}-t.`, `Kódolás: ${M}^${e} mod N, moduláris hatványozással.`],
+      sol: (U) => U.rsaText(p, q, e, M, 'e'), hints: [`N = ${p}·${q}, (p−1)(q−1) = ${phi}.`, `d: ${e}·d ≡ 1 mod (${phi}), 1 ≤ d < ${phi}. Negatív eredményhez add hozzá ${HU.w(phi, 't')}.`, `Kódolás: ${M}^${e} mod N, moduláris hatványozással.`],
     };
   });
 
@@ -372,7 +373,7 @@
     const g = randGraph(r), ns = Object.keys(g.pos).sort(), s = r.pick(ns), dj = A.dijkstra(ns, g.edges, s, false);
     const t = r.pick(ns.filter((x) => x !== s));
     const kr = A.kruskal(ns, g.edges);
-    return { q: `Az ábrán látható gráfban:<br>a) Mekkora a legrövidebb út hossza ${s}-ből ${t}-be?<br>b) Mekkora a minimális súlyú feszítőfa összsúlya?`, graph: g, parts: [intPart(`a) d(${s}, ${t}) =`, dj.d[t]), intPart('b) MST súlya', kr.weight)], sol: (U) => U.dijText(g, s) + U.mstText(g, 'kruskal'), hints: ['Dijkstra-táblázattal biztosabb, mint ránézésre.', 'Kruskal: növekvő súly, kört nem zárunk.'] };
+    return { q: `Az ábrán látható gráfban:<br>a) Mekkora a legrövidebb út hossza ${HU.w(s, 'bol')} ${HU.w(t, 'ba')}?<br>b) Mekkora a minimális súlyú feszítőfa összsúlya?`, graph: g, parts: [intPart(`a) d(${s}, ${t}) =`, dj.d[t]), intPart('b) MST súlya', kr.weight)], sol: (U) => U.dijText(g, s) + U.mstText(g, 'kruskal'), hints: ['Dijkstra-táblázattal biztosabb, mint ránézésre.', 'Kruskal: növekvő súly, kört nem zárunk.'] };
   });
 
   /* ---- összegző lista + vizsga összeállítása ---- */

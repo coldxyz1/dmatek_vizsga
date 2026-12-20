@@ -1,3 +1,41 @@
+/* Magyar ragok számok és pontbetűk után (hangrend, kötőhang): HU.s(x, 't'|'nal'|'nak'|'bol'|'ba'|'szor')
+   pl. 3 → 3-at, 20 → 20-nál, A → A-ból, B → B-be, 5 → 5-szörösét. */
+(function (root) {
+  const W = { 1: 'egy', 2: 'kettő', 3: 'három', 4: 'négy', 5: 'öt', 6: 'hat', 7: 'hét', 8: 'nyolc', 9: 'kilenc' };
+  const T = { 1: 'tíz', 2: 'húsz', 3: 'harminc', 4: 'negyven', 5: 'ötven', 6: 'hatvan', 7: 'hetven', 8: 'nyolcvan', 9: 'kilencven' };
+  const ACC = { egy: 'et', kettő: 't', három: 'at', négy: 'et', öt: 'öt', hat: 'ot', hét: 'et', nyolc: 'at', kilenc: 'et', tíz: 'et', húsz: 'at', harminc: 'at', negyven: 'et', ötven: 'et', hatvan: 'at', hetven: 'et', nyolcvan: 'at', kilencven: 'et', száz: 'at', ezer: 'et', millió: 't', nulla: 't' };
+  const BACK = new Set(['három', 'hat', 'nyolc', 'húsz', 'harminc', 'hatvan', 'nyolcvan', 'száz', 'millió', 'nulla']);
+  function lastWord(x) {
+    let n = String(x).replace(/[^0-9]/g, ''); if (!n) return null; n = n.replace(/^0+(?=\d)/, '');
+    if (/^0+$/.test(n)) return 'nulla';
+    const d = +n.slice(-1); if (d) return W[d];
+    const t = n.length > 1 ? +n.slice(-2, -1) : 0; if (t) return T[t];
+    const h = n.length > 2 ? +n.slice(-3, -2) : 0; if (h) return 'száz';
+    return /0{6}$/.test(n) ? 'millió' : 'ezer';
+  }
+  function s(x, kind) {
+    const str = String(x).trim(); let back, acc, rounded = false, word = '';
+    if (/^-?\(?-?\d/.test(str)) { const w = lastWord(str); word = w; back = BACK.has(w); acc = ACC[w]; rounded = w === 'öt'; }
+    else { const L = str.slice(-1).toUpperCase(); back = 'AÁHKOÓQUÚ'.includes(L); acc = 't'; }
+    switch (kind) {
+      case 't': return acc;
+      case 'nal': return back ? 'nál' : 'nél';
+      case 'nak': return back ? 'nak' : 'nek';
+      case 'bol': return back ? 'ból' : 'ből';
+      case 'ba': return back ? 'ba' : 'be';
+      case 'szor': return back ? 'szorosát' : rounded ? 'szörösét' : 'szeresét';
+      case 'as': return word === 'kettő' ? 'es' : acc === 't' ? 's' : acc === 'at' ? 'as' : acc === 'ot' ? 'os' : acc === 'öt' ? 'ös' : 'es';
+      default: return '';
+    }
+  }
+  // névelő: „az” magánhangzóval kezdődő kiejtés előtt (1, 5, 50–59, 1000–1999 …; A, E, F, I, L, M, N, O, R, S, X, Y …)
+  function a(x) {
+    const str = String(x).trim().replace(/^\(/, '');
+    if (/^\d/.test(str)) { const d = str.replace(/[^0-9].*$/, ''); return d[0] === '5' || (d[0] === '1' && [1, 4, 7].includes(d.length)) ? 'az' : 'a'; }
+    return 'AEFILMNORSXYÁÉÍÓÖŐÚÜŰ'.includes(str[0].toUpperCase()) ? 'az' : 'a';
+  }
+  root.HU = { s, a, w: (x, kind) => `${x}-${s(x, kind)}` };
+})(typeof window !== 'undefined' ? window : globalThis);
 /* Diszkrét matek vizsga – megoldó algoritmusok.
    Minden függvény a tárgy hivatalos megoldásaiban használt formátumban adja vissza a lépéseket
    (módosított Euklideszi-táblázat, moduláris hatványozás négyzetre emeléssel, Dijkstra-táblázat,

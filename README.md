@@ -36,6 +36,8 @@ Hogyan:
 Forrásfájlok szerkesztése után: `./build.sh`, majd az előrenderelés frissítése: `node prerender.js "$PWD"` (hős) és `python3 prerender_prob.py "$PWD" http://localhost:8000/` (első feladat, helyi szerverrel).
 
 ## Ellenőrzés
+- Automatikus bejárás Chromiumban és WebKitben (Safari-motor), asztali, mobil és sötét nézetben: mind a 89 útvonal (29 lecke, 25 edzés, megoldók, mintavizsgák, kártyák, szimulátor) konzolhiba, kilógó elem, hibás szöveg (undefined/NaN), halott link és címke nélküli vezérlő nélkül; véletlenszerű kattintás/gépelés stresszteszt (~2000 művelet motoronként); mind a 32 lecke-kérdés elfogadja a helyes választ.
+- Magyar ragok és névelők számok és pontbetűk után automatikusan egyeztetve (pl. „20-nál”, „az 5-ös”, „A-ból”), szövegszkennerrel ellenőrizve.
 - A generátorokat Node-ban teszteltük: 25 típus × 300 seed = 7500 feladat, a saját válaszát mind elfogadja, a hibásat elutasítja; a számjegyes, anagramma- és szétosztásos feladatokat nyers erővel (teljes leszámlálással) is ellenőriztük.
 - Hivatalos megoldásokkal egyező eredmények: max. folyam 19 / 18 / 15 / 20 / 14, RSA d = 253, 40399997^27 mod 2020 = 213, Prüfer-fák, DNF-ek, következtetések.
 - Eltérések jelölve az oldalon: 2. mintavizsga 5c 1. indoklása (B, H elhagyása csak 2 komponenst ad), gyakorló 42. (a megoldólap szerint nem helyes, értéktáblával helyes).

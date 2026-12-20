@@ -63,7 +63,7 @@
       nodes += '</g>';
     });
     const defs = g.directed ? `<defs><marker id="${id}" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ar" d="M0,0 L10,5 L0,10 z"/></marker><marker id="${id}b" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path class="arb" d="M0,0 L10,5 L0,10 z"/></marker></defs>` : '';
-    return `<svg class="gsvg" viewBox="${minx} ${miny} ${w} ${h}" role="img" aria-label="${esc(g.title || 'gráf')}">${defs}${hlb}${lines}${hits}${labels}${nodes}</svg>`;
+    return `<svg class="gsvg" viewBox="${minx} ${miny} ${w} ${h}" style="--gw:${Math.round(w)}px" role="img" aria-label="${esc(g.title || 'gráf')}">${defs}${hlb}${lines}${hits}${labels}${nodes}</svg>`;
   }
   const edgeIndex = (g, u, v, undirected) => g.edges.findIndex(([a, b]) => (a === u && b === v) || (undirected && a === v && b === u));
 
@@ -200,7 +200,7 @@
   function pagePractice(filter) {
     const list = D.practice.filter((p) => !filter || p.t === filter);
     const kn = known(); const done = list.filter((p) => kn[cardId(p)]).length;
-    return `<h1 data-scramble>Kártyák</h1><p class="lede">A „Gyakorló feladatok a vizsgára” és a ZH-gyakorló feladatai a hivatalos megoldásokkal. Fordítsd meg, és jelöld, ha tudtad.</p>
+    return `<h1 data-scramble>Feladatgyűjtemény</h1><p class="lede">A „Gyakorló feladatok a vizsgára” és a ZH-gyakorló feladatai a hivatalos megoldásokkal. Fordítsd meg, és jelöld, ha tudtad.</p>
       <div class="chips"><a class="chip" href="#/gyakorlas" aria-pressed="${!filter}">Mind (${D.practice.length})</a>${D.topics.map((t) => `<a class="chip" href="#/gyakorlas/${t.id}" aria-pressed="${filter === t.id}">${t.n}. ${t.title}</a>`).join('')}</div>
       <div class="small muted">${done} / ${list.length} kártyát tudtál</div><div class="progress"><i style="width:${list.length ? (100 * done) / list.length : 0}%"></i></div>
       <div class="deck">${list.map(cardHTML).join('')}</div>`;
@@ -291,7 +291,7 @@
     h += `<p>Az ${a}${v} ≡ ${b} mod (${m}) azt jelenti, hogy ${m} | ${a}${v} − ${b}, azaz létezik y egész, melyre ${m}y = ${a}${v} − ${b}. Átrendezve, y′ = −y jelöléssel: <b>${b} = ${a}${v} + ${m}y′</b>. Futtassuk le a módosított Euklideszi-algoritmust a (${a}; ${m}) párra:</p>`;
     h += euclidTable(c.euclid, v, 'y′');
     h += `<p>Tehát lnko(${a}; ${m}) = ${c.d} = ${a}·${neg(c.euclid.x)} + ${m}·${neg(c.euclid.y)}.</p>`;
-    if (!c.solvable) return h + `<p><span class="result">Nincs megoldás</span> — az lnko = ${c.d} nem osztója a ${b}-nek, így a diofantikus egyenletnek, és a kongruenciának sincs megoldása.</p>`;
+    if (!c.solvable) return h + `<p><span class="result">Nincs megoldás</span> — az lnko = ${c.d} nem osztója ${HU.a(b)} ${HU.w(b, 'nak')}, így a diofantikus egyenletnek, és a kongruenciának sincs megoldása.</p>`;
     h += `<p>Mivel ${c.d} | ${b}, az egyenletet ${c.k}-${c.k === 1 ? 'gyel' : 'vel'} szorozva: ${v} = ${neg(c.euclid.x)}·${c.k} = ${c.xRaw} megoldás, és minden <b>${v} = ${neg(c.euclid.x)}·${c.k} + A·${c.step}</b> (A egész) is megoldás${c.d > 1 ? ` (a lépésköz m/lnko = ${m}/${c.d} = ${c.step})` : ''}.</p>`;
     h += `<p>Legkisebb nemnegatív: ${v} = <span class="result">${c.x0}</span></p>`;
     if (shift) {
@@ -308,9 +308,9 @@
     const r = A.diophantine(a, b, c);
     let h = `<p>Futtassuk le a módosított Euklideszi-algoritmust az (${a}; ${b}) párra:</p>` + euclidTable(r.euclid);
     h += `<p>lnko(${a}; ${b}) = ${r.d} = ${a}·${neg(r.euclid.x)} + ${b}·${neg(r.euclid.y)}.</p>`;
-    if (!r.solvable) return h + `<p><span class="result">Nincs egész megoldás</span>, mert lnko = ${r.d} nem osztója ${c}-nek.</p>`;
+    if (!r.solvable) return h + `<p><span class="result">Nincs egész megoldás</span>, mert lnko = ${r.d} nem osztója ${HU.w(c, 'nak')}.</p>`;
     const k = c / r.d;
-    h += `<p>Mivel ${r.d} | ${c}, ${k}-szeresét véve: x = ${neg(r.euclid.x)}·${k} = <b>${r.x}</b>, y = ${neg(r.euclid.y)}·${k} = <b>${r.y}</b> megoldás.</p><p>Egy megoldás: <span class="result">x = ${r.x}, y = ${r.y}</span></p>`;
+    h += `<p>Mivel ${r.d} | ${c}, ${HU.w(k, 'szor')} véve: x = ${neg(r.euclid.x)}·${k} = <b>${r.x}</b>, y = ${neg(r.euclid.y)}·${k} = <b>${r.y}</b> megoldás.</p><p>Egy megoldás: <span class="result">x = ${r.x}, y = ${r.y}</span></p>`;
     h += `<p>Az összes megoldás: x = ${r.x} + C·${r.dx}, y = ${r.y} − C·${r.dy} (C egész).</p>`;
     const C1 = Math.ceil((1000000 - r.x) / r.dx);
     h += `<p class="hint">x ≥ 1000000: C = ${C1} → x = ${r.x + C1 * r.dx}, y = ${r.y - C1 * r.dy}.</p>`;
@@ -339,7 +339,7 @@
     if (!r.ok) return h + `<p class="err">lnko(e, (p−1)(q−1)) ≠ 1 — ilyen e nem választható.</p>`;
     h += `<p>Olyan d kell, melyre ${e}·d ≡ 1 mod (${r.phi}) és 1 ≤ d < ${r.phi}. Ez azt jelenti, hogy 1 = ${e}d + ${r.phi}y′.</p>` + euclidTable(r.cong.euclid, 'd', 'y′');
     const dr = r.cong.euclid.x;
-    h += dr === r.d ? `<p>Így d = <b>${r.d}</b>.</p>` : `<p>Az algoritmus d = ${dr}-at adja; a modulus többszörösét hozzáadva: d = ${dr} + ${(r.d - dr) / r.phi}·${r.phi} = <b>${r.d}</b> (már 1 és ${r.phi - 1} közé esik).</p>`;
+    h += dr === r.d ? `<p>Így d = <b>${r.d}</b>.</p>` : `<p>Az algoritmus d = ${HU.w(dr, 't')} adja; a modulus többszörösét hozzáadva: d = ${dr} + ${(r.d - dr) / r.phi}·${r.phi} = <b>${r.d}</b> (már 1 és ${r.phi - 1} közé esik).</p>`;
     if (givenD && givenD !== r.d) h += `<p class="note">A feladatban megadott d = ${givenD}, a számolt d = ${r.d}.</p>`;
     h += `<p>Nyilvános kulcs: P = (${r.N}; ${e}). Titkos kulcs: <span class="result">S = (${r.N}; ${r.d})</span></p>`;
     if (msg != null && msg !== '' && !Number.isNaN(msg)) {
@@ -461,7 +461,7 @@
           const code = $('#pc', el).value.split(/[^0-9]+/).filter(Boolean).map(Number);
           const n = code.length + 1;
           if (code.some((x) => x < 1 || x > n)) throw new Error(`Minden tag 1 és ${n} közé kell essen`);
-          if (code[code.length - 1] !== n) o.innerHTML = `<p class="err">Az utolsó tagnak ${n}-nek kellene lennie (n = kód hossza + 1).</p>`;
+          if (code[code.length - 1] !== n) o.innerHTML = `<p class="err">Az utolsó tagnak ${HU.w(n, 'nak')} kellene lennie (n = kód hossza + 1).</p>`;
           const r = A.pruferDecode(code);
           let h = `<p>(u₁,…,u₍ₙ₋₁₎) = (${code.join(',')}), n = ${n}. v_i = a legkisebb sorszám, ami nem szerepel a (v₁,…,v₍ᵢ₋₁₎, uᵢ,…,u₍ₙ₋₁₎) sorozatban:</p><div class="tbl-wrap"><table class="t"><tr><th>i</th><th>vizsgált sorozat</th><th>vᵢ</th><th>él (uᵢ, vᵢ)</th></tr>`;
           r.edges.forEach(([u, v], i) => { const seq = [...r.v.slice(0, i), ...code.slice(i)]; h += `<tr><td>${i + 1}</td><td class="l">(${seq.join(',')})</td><td class="hl">${v}</td><td>(${u},${v})</td></tr>`; });
@@ -557,8 +557,8 @@
       let h = `<h3>Kruskal-algoritmus</h3><p>A Kruskal algoritmus abból az üres gráfból indul ki, mely tartalmazza az összes pontot (${nodes.join(', ')}). ${cap(kr.steps.map((e, i) => `${artN(i)} lépésben hozzáveszi a (${e[0]}, ${e[1]}) élt [${e[2]}]`).join(', '))}. Rajzolja fel a kapott minimális súlyú feszítő fát! (Összsúly: ${kr.weight})</p>`;
       if (kr.skipped.length) h += `<p class="hint">Kihagyott élek (kört zárnának): ${kr.skipped.map((e) => `(${e[0]},${e[1]})`).join(', ')}. Egyenlő súlyú élek sorrendje tetszőleges.</p>`;
       h += `<div class="ksvg"></div>`;
-      h += `<h3 style="margin-top:18px">Prim-algoritmus (${ps}-ből)</h3><p>A Prim algoritmus abból a gráfból indul ki, amelyik egyedül ${artL(ps)} pontot tartalmazza. ${cap(pr.steps.map((s, i) => `${artN(i)} lépésben hozzáveszi a (${s.from}, ${s.to}) élt [${s.w}] és ${artL(s.to)} pontot`).join(', '))}. Rajzolja fel a kapott minimális súlyú feszítő fát! (Összsúly: ${pr.weight})</p><div class="psvg"></div>`;
-      h += `<h3 style="margin-top:18px">Dijkstra-algoritmus (${ds}-ből)</h3><div class="player"><button class="btn" data-p="-1" aria-label="Előző iteráció"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><span class="pos"></span><button class="btn" data-p="1" aria-label="Következő iteráció"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><span class="hint">sárga = most közelít, sötét = kivéve S-ből, kék = javult érték</span></div><div class="dsvg"></div><div class="tbl-wrap dtbl"></div>`;
+      h += `<h3 style="margin-top:18px">Prim-algoritmus (${HU.w(ps, 'bol')})</h3><p>A Prim algoritmus abból a gráfból indul ki, amelyik egyedül ${artL(ps)} pontot tartalmazza. ${cap(pr.steps.map((s, i) => `${artN(i)} lépésben hozzáveszi a (${s.from}, ${s.to}) élt [${s.w}] és ${artL(s.to)} pontot`).join(', '))}. Rajzolja fel a kapott minimális súlyú feszítő fát! (Összsúly: ${pr.weight})</p><div class="psvg"></div>`;
+      h += `<h3 style="margin-top:18px">Dijkstra-algoritmus (${HU.w(ds, 'bol')})</h3><div class="player"><button class="btn" data-p="-1" aria-label="Előző iteráció"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button><span class="pos"></span><button class="btn" data-p="1" aria-label="Következő iteráció"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button><span class="hint">sárga = most közelít, sötét = kivéve S-ből, kék = javult érték</span></div><div class="dsvg"></div><div class="tbl-wrap dtbl"></div>`;
       h += `<p>A legrövidebb utak fenyőjében a <span class="result">${dj.tree.map(([a, b]) => `(${a}, ${b})`).join(', ')}</span> élek vannak benne. Rajzolja fel a fenyőt!</p>`;
       $('.out', el).innerHTML = h;
       $('.ksvg', el).innerHTML = drawGraph(g, { tree: new Set(kr.steps.map((e) => g.edges.indexOf(e))) });
@@ -658,7 +658,7 @@
       let html, after = null;
       switch (r[0]) {
         case undefined: html = first && $('#pre') ? null : pageHome(); after = () => { if (window.EXT && window.EXT.homeAfter) window.EXT.homeAfter(); }; break;
-        case 'temak': html = pageTopics(); break;
+        case 'temak': html = pageTopics(); after = () => window.EXT && window.EXT.fillStatuses && window.EXT.fillStatuses(); break;
         case 'tema': html = pageTopic(r[1]); after = () => { const t = topicById(r[1]); if (t) mountSolver($('#solverMount'), t.solver, takePreset(t.solver)); }; break;
         case 'minta': html = pageExam(r[1]); break;
         case 'gyakorlas': html = pagePractice(r[1]); break;
@@ -678,8 +678,14 @@
       first = false;
     };
     // Lapváltás: View Transitions (új lap felcsúszik, a feladat sorszáma átúszik a témaoldalra)
-    if (document.startViewTransition && !reduce && !first) { const vt = document.startViewTransition(go); [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => p && p.catch(() => {})); } else go();
+    // Lassú eszközön (ha a böngésző a pillanatkép miatt >180 ms-ig tartja a régi lapot) a további váltások animáció nélkül mennek
+    if (document.startViewTransition && !reduce && !first && vtOK) {
+      const t0 = performance.now();
+      const vt = document.startViewTransition(() => { if (performance.now() - t0 > 180) vtOK = false; go(); });
+      [vt.ready, vt.finished, vt.updateCallbackDone].forEach((p) => p && p.catch(() => {}));
+    } else go();
   }
+  let vtOK = true;
   let presetSlot = null;
   const takePreset = (id) => { const p = presetSlot && presetSlot.topic === id ? presetSlot : null; presetSlot = null; return p; };
   window.addEventListener('hashchange', render);
