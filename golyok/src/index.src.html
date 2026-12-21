@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>2080 golyó – diszkrét matek, kézbe véve</title>
+<meta name="description" content="Ugyanaz a 2080 golyó hatszor átrendeződik: Pascal-háromszög, maradékosztályok, folyam, fa, igazságtábla, Dijkstra. Minden jelenet élőben számol.">
+<meta name="theme-color" content="#1F43C8">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/jost.woff2" as="font" type="font/woff2" crossorigin>
+<style>/*CSS*/</style>
+</head>
+<body>
+<canvas id="c" aria-hidden="true"></canvas>
+<div id="labels" aria-hidden="true"></div>
+<div id="tip" role="status" hidden></div>
+<header><a href="../">Vissza a tanulóoldalra</a></header>
+<nav aria-label="Vizsgatémák"><a href="#komb"><i>1</i><span>Kombinatorika</span></a><a href="#szam"><i>2</i><span>Számelmélet</span></a><a href="#folyam"><i>3</i><span>Folyamok</span></a><a href="#graf"><i>4</i><span>Fák</span></a><a href="#logika"><i>5</i><span>Logika</span></a><a href="#algo"><i>6</i><span>Dijkstra</span></a></nav>
+<main>
+<section id="cim" class="on"><div class="panel wide">
+  <h1><span class="big">Diszkrét</span> matek 2080 golyóból</h1>
+  <p>Ugyanaz a 2080 golyó hatszor rendeződik át, vizsgatémánként egyszer. Minden jelenet élőben számol, és mindegyikbe bele lehet nyúlni.</p>
+  <p class="why">Miért 2080? Mert 2080 = <span class="nw">C(65, 2)</span> = <span class="nw">2<sup>5</sup> · 5 · 13</span>. Ennek minden jelenetben haszna lesz.</p>
+  <p class="note">Ez a böngésző nem tud WebGL2-t, ezért a 3D jelenetek nem látszanak. A szövegek és a tanulóoldal így is működnek.</p>
+  <a class="go" href="#komb">Kezdd a Pascal-háromszöggel</a>
+</div></section>
+
+<section id="komb"><div class="panel">
+  <h2>Pascal-három&shy;szög</h2>
+  <p>64 sor, pont 2080 golyó. Mindegyik egy binomiális együttható, és azok színesek, amelyek nem oszthatók a kiválasztott számmal. Kettőnél Sierpiński-háromszög lesz belőle.</p>
+  <label class="rng" for="rPas"><span>Osztó</span><output id="vPas">2</output></label><input type="range" id="rPas" min="2" max="12" value="2">
+  <p class="out" id="oPas"></p>
+  <a class="les" href="../#/tema/komb">Kombinatorika a vizsgán</a>
+</div></section>
+
+<section id="szam"><div class="panel">
+  <h2>Szorzás modulo 2080</h2>
+  <p>A tórusz helyei a maradékosztályok: 65 oszlop, 32 sor, és mivel lnko(65, 32) = 1, minden maradék pontosan egy helyre kerül. Szorozd meg mindet <span class="nw"><var>k</var>-val</span>, és nézd, elférnek-e.</p>
+  <label class="rng" for="rTor"><span>Szorzó, <var>k</var></span><output id="vTor">1</output></label><input type="range" id="rTor" min="1" max="65" value="1">
+  <div class="chips"><button data-k="3">k = 3</button><button data-k="13">k = 13</button><button data-k="32">k = 32</button><button data-k="65">k = 65</button></div>
+  <p class="out" id="oTor"></p>
+  <a class="les" href="../#/tema/szam">Számelmélet és RSA a vizsgán</a>
+</div></section>
+
+<section id="folyam"><div class="panel">
+  <h2>Max folyam, min vágás</h2>
+  <p>Az 1. mintavizsga hálózata. Minden kapacitásegység egy sáv, minden folyamegység egy golyósor. Válassz ki egy élt, és lezárod: a folyam azonnal új utat keres.</p>
+  <p class="out" id="oNet"></p>
+  <div class="chips"><button id="bNet" hidden>Minden él megnyitása</button></div>
+  <a class="les" href="../#/tema/folyam">Hálózati folyamok a vizsgán</a>
+</div></section>
+
+<section id="graf"><div class="panel">
+  <h2>Fa egy számsorból</h2>
+  <p>2078 véletlen szám egy Prüfer-kód, és pontosan egy 2080 csúcsú fát ír le. A lehetséges fák száma 2080<sup>2078</sup>, ami egy 6895 jegyű szám. A levelek aránya mégis mindig 1/e, vagyis 36,8% körül marad.</p>
+  <div class="chips"><button id="bTree" class="main">Új véletlen fa</button></div>
+  <p class="out" id="oTree"></p>
+  <a class="les" href="../#/tema/graf">Gráfok és Prüfer-kód a vizsgán</a>
+</div></section>
+
+<section id="logika"><div class="panel">
+  <h2>Igazság&shy;tábla mint kocka</h2>
+  <p>Minden változó egy új dimenzió, minden csúcs az igazságtábla egy sora. Négy változónál ez már négydimenziós kocka. Ahol a formula igaz, ott megtelik a csúcs.</p>
+  <label for="iCube" class="lab">Formula</label><input id="iCube" type="text" value="(p → q) ∧ (r → s)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="eCube">
+  <div class="chips sym"><button data-sym="¬" aria-label="nem">¬</button><button data-sym="∧" aria-label="és">∧</button><button data-sym="∨" aria-label="vagy">∨</button><button data-sym="→" aria-label="ha, akkor">→</button><button data-sym="↔" aria-label="akkor és csak akkor">↔</button></div>
+  <p id="eCube" class="err" aria-live="polite"></p>
+  <div class="chips"><button data-f="(p → q) ↔ (¬q → ¬p)">Kontrapozíció</button><button data-f="(p → q) ∧ (q → r) → (p → r)">Láncszabály</button><button data-f="p ∧ ¬p">Ellentmondás</button></div>
+  <p class="out" id="oCube"></p>
+  <a class="les" href="../#/tema/logika">Matematikai logika a vizsgán</a>
+</div></section>
+
+<section id="algo"><div class="panel">
+  <h2>Dijkstra hulláma</h2>
+  <p>2080 kereszteződés egész hosszúságú utakkal. Az algoritmus a legközelebbi ponttal halad tovább, a magasság a távolság. Válassz ki egy golyót, és onnan indul újra.<span class="mouse"> Ha csak fölé viszed az egeret, kirajzolja az odavezető utat.</span></p>
+  <div class="chips"><button id="bDij" class="main">Indulás máshonnan</button></div>
+  <p class="out" id="oDij"></p>
+  <a class="les" href="../#/tema/algo">Gráfalgoritmusok a vizsgán</a>
+</div></section>
+
+<section id="vege"><div class="panel">
+  <h2>Már csak ez hiányzik</h2>
+  <p>A jegyhez a golyók nem elegek, a lépéseket le is kell írni. A tanulóoldalon mind a hat feladathoz van lecke, gyakorlófeladat és próbavizsga.</p>
+  <div class="chips"><a class="btn main" href="../#/tanulas">Leckék</a><a class="btn" href="../#/edzes">Gyakorlás</a><a class="btn" href="../#/szimulacio">Próbavizsga</a></div>
+</div></section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
