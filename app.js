@@ -84,6 +84,7 @@
     search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
     moon: '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
     menu: '<path d="M4 12h16"/><path d="M4 6h16"/><path d="M4 18h16"/>',
+    balls: '<circle cx="12" cy="7" r="4"/><circle cx="7" cy="16" r="4"/><circle cx="17" cy="16" r="4"/>',
     arrow: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
   };
   const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
@@ -100,7 +101,9 @@
       link('edzes', 'drill', 'Edzőterem') + link('kartyak', 'cards', 'Kártyák', due || '') +
       link('minta/mv1', 'exam', 'Mintavizsga 1.') + link('minta/mv2', 'exam', 'Mintavizsga 2.') + link('szimulacio', 'timer', 'Vizsgaszimulátor') +
       '<div class="grp">Eszközök</div>' +
-      link('megoldo', 'solve', 'Megoldók') + link('puska', 'puska', 'Puska') + link('fogalmak', 'gloss', 'Fogalomtár') + link('gyakorlas', 'list', 'Feladatgyűjtemény');
+      link('megoldo', 'solve', 'Megoldók') + link('puska', 'puska', 'Puska') + link('fogalmak', 'gloss', 'Fogalomtár') + link('gyakorlas', 'list', 'Feladatgyűjtemény') +
+      '<div class="grp">3D-ben</div>' +
+      `<a href="golyok/">${icon('balls')}<span class="lbl">2080 golyó</span></a>`;
     $('#nav').innerHTML = html;
     const sheet = $('#sheetNav'); if (sheet) sheet.innerHTML = html;
     const tab = (href, ic, label, match) => `<a href="#/${href}"${match ? ' aria-current="page"' : ''}>${icon(ic)}${label}</a>`;
